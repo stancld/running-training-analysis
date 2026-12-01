@@ -135,18 +135,24 @@ Setup:
    and Pages result before relying on the schedule.
 
 `uv run python scripts/fetch_zones.py --refresh` appends activities (distance,
-moving minutes, climb, race sport marker), measured run HR and plan-period zone
-streams. The first run starts **after the seed's last complete day**. Subsequent
-runs re-query a seven-day overlap by Strava ID; IDs and the scan watermark live
-in private `data/strava_sync.json`. Uploaded activities dated today are included
+moving minutes, climb, race sport marker), measured run HR, Strava activity titles
+and plan-period zone streams. Titles appear on the public diary; descriptions are
+not fetched or published. The first run starts **after the seed's last complete day**.
+Subsequent runs re-query a seven-day overlap by Strava ID; IDs and the scan watermark
+live in private `data/strava_sync.json`. Uploaded activities dated today are included
 too; future local dates are excluded. The ID ledger prevents duplicates when
 another workout is uploaded later the same day. A refresh is a snapshot of what
 is already uploaded, not a live workout feed.
 Delayed uploads older than that overlap, edits/deletions on Strava, COROS-only
 activities and historical omissions require a deliberate manual cache update.
-No existing rows are rewritten. Labels, feel, notes and relative effort remain
-manual; new activities without RE use the existing
-load fallback, rather than inventing effort or workout labels.
+Title imports and edits within the overlap are appended to private
+`data/strava_titles.csv`, keyed by Strava ID. The latest title matches the cached
+session by date, sport, distance, moving time and climb; ambiguous matches stay
+unnamed rather than labelling the wrong session. Nonempty manual names in
+`notes.csv` take precedence; manual notes are preserved. No existing rows are
+rewritten. Labels, feel, notes and relative effort remain manual; titles are
+displayed as written, not interpreted as workout labels. New activities without RE
+use the existing load fallback, rather than inventing effort or workout labels.
 
 Every CI run uses `--restore` to download the archive and token from one exact
 private-repository commit. It saves Strava's returned encrypted refresh token

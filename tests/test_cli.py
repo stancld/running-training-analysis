@@ -29,6 +29,11 @@ def test_refresh_appends_uploaded_activities_once(
     seed = today - dt.timedelta(days=10)
     original = f"date,sport,km,min,vert\n{seed},Run,9.1,51,240\n"
     (tmp_path / "activities.csv").write_text(original)
+    manual = (
+        f"date,name,note\n{today},,Calves felt good\n"
+        f"{today - dt.timedelta(days=1)},Reviewed run,Keep this note\n"
+    )
+    (tmp_path / "notes.csv").write_text(manual)
     monkeypatch.setattr(config, "DATA", tmp_path)
     monkeypatch.setattr(fetch_zones, "TOKEN_FILE", tmp_path / "token")
     monkeypatch.setattr(fetch_zones.sys, "argv", ["fetch_zones.py", "--refresh"])
@@ -47,6 +52,8 @@ def test_refresh_appends_uploaded_activities_once(
             "total_elevation_gain": 321,
             "average_heartrate": 147,
             "has_heartrate": True,
+            "name": f"Session {ident}",
+            "description": "Private description: never export this",
         }
 
     activities = [
@@ -57,6 +64,7 @@ def test_refresh_appends_uploaded_activities_once(
         activity(6, 1, 29),
         activity(7, -1, 18),  # future-dated activities are not eligible
     ]
+    activities[3]["name"] = "Easy + 8×10″ uphill sprints"
 
     def request(url: str, token: str | None = None, data: dict | None = None) -> Any:  # noqa: ANN401, ARG001
         if url.endswith("/oauth/token"):
@@ -79,13 +87,20 @@ def test_refresh_appends_uploaded_activities_once(
 
     monkeypatch.setattr(fetch_zones, "_call", request)
     assert fetch_zones.main() == 0
+    assert next(a for a in fetch_zones.data.Dataset.load().activities if a.mins == 22).name == (
+        "Easy + 8×10″ uphill sprints"
+    )
     activities.append(activity(5, 4, 42))  # late upload inside the overlap
     activities.append(activity(8, 0, 17))  # another workout uploaded later today
     activities[-1]["sport_type"] = "Workout"
+    activities[3]["name"] = "Easy + 8×10″ uphill sprints (full recovery)"
     assert fetch_zones.main() == 0
     snapshot = (tmp_path / "activities.csv").read_bytes()
+    titles = (tmp_path / "strava_titles.csv").read_bytes()
     assert fetch_zones.main() == 0
     assert (tmp_path / "activities.csv").read_bytes() == snapshot
+    assert (tmp_path / "strava_titles.csv").read_bytes() == titles
+    assert (tmp_path / "notes.csv").read_text() == manual
     assert snapshot.decode().startswith(original)
     dataset = fetch_zones.data.Dataset.load()
     assert sorted(a.mins for a in dataset.activities) == [17, 22, 29, 37, 42, 51, 64]
@@ -97,6 +112,27 @@ def test_refresh_appends_uploaded_activities_once(
     assert [(a.km, a.vert, a.hr) for a in dataset.activities if a.mins == 42] == [
         (12.345, 321, 147)
     ]
+    assert {a.mins: (a.name, a.note) for a in dataset.activities} == {
+        17: ("Session 8", None),
+        22: ("Easy + 8×10″ uphill sprints (full recovery)", "Calves felt good"),
+        29: ("Session 6", None),
+        37: ("Reviewed run", "Keep this note"),
+        42: ("Session 5", None),
+        51: (None, None),
+        64: ("Session 2", None),
+    }
+    out = tmp_path / "payload.json"
+    assert cli.main(["site", str(out)]) == 0
+    payload = json.loads(out.read_text())
+    today_acts = next(
+        d["acts"] for w in payload["diary"] for d in w["days"] if d["date"] == today.isoformat()
+    )
+    assert [a["name"] for a in today_acts] == [
+        "Easy + 8×10″ uphill sprints (full recovery)",
+        "Session 8",
+    ]
+    assert "Private description" not in out.read_text()
+    assert "Private description" not in titles.decode()
     assert (tmp_path / "token").read_text() == "rotated"
     assert (tmp_path / "token").stat().st_mode & 0o777 == 0o600
 

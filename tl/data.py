@@ -65,6 +65,21 @@ def read_rows(name: str) -> Iterator[tuple[dt.date, dict[str, str]]]:
 type _ZoneRow = tuple[float, list[float] | None, list[float] | None]
 
 
+def _attach_titles(acts: list[Activity]) -> None:
+    """Match imported titles exactly; ambiguous or edited measurements stay unnamed."""
+    matches = defaultdict(list)
+    for a in acts:
+        matches[(a.date, a.sport, a.km, a.mins, a.vert)].append(a)
+    latest = {r["id"]: (d, r) for d, r in read_rows("strava_titles.csv")}
+    titles = defaultdict(list)
+    for d, r in latest.values():
+        key = (d, r["sport"], float(r["km"]), float(r["min"]), float(r["vert"]))
+        titles[key].append(r["name"])
+    for key, names in titles.items():
+        if len(names) == 1 and len(matches[key]) == 1:
+            matches[key][0].name = names[0] or None
+
+
 def _attach_streams(acts: list[Activity]) -> None:
     """Attach zone seconds from the stream caches, matched to same-day activities by duration."""
 
@@ -190,11 +205,12 @@ class Dataset:
             for a, (_, v) in _pair(day, hr.get(d, []), lambda a, r: abs(a.mins - r[0])):
                 a.hr = v
         _attach_streams(acts)
+        _attach_titles(acts)
 
         for d, items in notes.items():
             same_day = runs_first(a for a in acts if a.date == d)
             for a, (name, note) in zip(same_day, items, strict=False):
-                a.name, a.note = name, note
+                a.name, a.note = name or a.name, note
 
         return cls(acts)
 

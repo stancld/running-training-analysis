@@ -402,21 +402,31 @@ def _refresh() -> None:
     ]
     have = set(state["ids"])
     fresh = [a for a in acts if a["id"] not in have]
-    rows, hr = [], []
-    for a in fresh:
+    title_header = ["date", "id", "sport", "km", "min", "vert", "name"]
+    previous_titles = {
+        r["id"]: [r[k] for k in title_header] for _, r in data.read_rows("strava_titles.csv")
+    }
+    rows, hr, titles = [], [], []
+    for a in acts:
         day = a["start_date_local"][:10]
         sport = a["sport_type"]
         if sport in RUNS and a.get("workout_type") == 1:
             sport = "RACE_Run"
-        rows.append(
-            [day, sport, a["distance"] / 1000, a["moving_time"] / 60, a["total_elevation_gain"]]
-        )
-        if a["sport_type"] in RUNS and a.get("average_heartrate"):
-            hr.append([day, a["moving_time"] / 60, a["average_heartrate"]])
+        row = [day, sport, a["distance"] / 1000, a["moving_time"] / 60, a["total_elevation_gain"]]
+        if a["id"] not in have:
+            rows.append(row)
+            if a["sport_type"] in RUNS and a.get("average_heartrate"):
+                hr.append([day, a["moving_time"] / 60, a["average_heartrate"]])
+        # Revisit titles in the existing overlap, without rewriting curated rows or
+        # fetching descriptions. Latest rows by ID preserve edits to Strava titles.
+        title = [day, a["id"], *row[1:], a.get("name") or ""]
+        if previous_titles.get(str(a["id"])) != list(map(str, title)):
+            titles.append(title)
     # Fetch all streams before appending activities; CI persists the directory only on success.
     _zones(token, [a for a in acts if a["start_date_local"][:10] >= plan.PLAN_START.isoformat()])
     _append("activities.csv", ["date", "sport", "km", "min", "vert"], rows)
     _append("hr.csv", ["date", "min", "hr"], hr)
+    _append("strava_titles.csv", title_header, titles)
     state["ids"] = sorted(have | {a["id"] for a in fresh})
     state["until"] = today.isoformat()
     state_path.write_text(json.dumps(state))
