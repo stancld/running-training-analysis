@@ -2,8 +2,8 @@
 
 Source: the plan artifact of 28 Aug 2026. Weekly targets are hours by discipline;
 vert targets are derived from each phase's published total divided across that
-phase's running hours, so they stay consistent with the plan rather than being
-invented per week. Dan's later changes, with the reasons, are in LOG.md.
+phase's running hours unless Dan sets an explicit weekly target. His later
+changes, with the reasons, are in LOG.md.
 """
 
 import datetime as dt
@@ -57,7 +57,7 @@ _W: list[_Row] = [
     ("2026-10-05", 10, 7.0, 3.0, 0, "Long 2:30", None),
     ("2026-10-12", 7, 5.5, 1.5, 0, "Easy 90'", None),
     ("2026-10-19", 7, 4.5, 2.5, 0, "Race", "Slapy Trailmaniacs 47K · 24 Oct"),
-    # Off-season after Slapy: easy running only, km fixed in OWN_KM.
+    # Off-season after Slapy: easy running only, km fixed in OWN_TARGETS.
     ("2026-10-26", 4, 4.0, 0, 0, "Off-season · no long run", None),
     ("2026-11-02", 4, 4.0, 0, 0, "Off-season · no long run", None),
     (
@@ -70,9 +70,25 @@ _W: list[_Row] = [
         None,
     ),
     ("2026-11-16", 11, 6.5, 2.5, 2.0, "A · 3:00+2:15", None),
-    ("2026-11-23", 11, 7.0, 2.0, 2.0, "Long 2:45", None),
-    ("2026-11-30", 12, 7.5, 2.5, 2.0, "A · 3:00+2:15", None),
-    ("2026-12-07", 12, 8.0, 2.0, 2.0, "A · 3:00+2:30", None),
+    (
+        "2026-11-23",
+        11,
+        7.0,
+        2.0,
+        2.0,
+        "1× strides · Long 2:45 · 2× gym · 2×1 h bike · uphill treadmill tentative",
+        None,
+    ),
+    (
+        "2026-11-30",
+        12,
+        7.5,
+        2.5,
+        2.0,
+        "No double long · 1× strides · 1× uphill sprints · 1× uphill treadmill · 2–2.5 h bike · 1–2× gym",
+        None,
+    ),
+    ("2026-12-07", 12, 8.0, 2.0, 2.0, "Double long · durations open", None),
     ("2026-12-14", 13, 8.5, 2.5, 2.0, "A · 3:00+2:30", None),
     ("2026-12-21", 11, 7.5, 2.0, 1.5, "Long 3:00", None),
     ("2026-12-28", 13, 8.5, 2.5, 2.0, "B · two-phase", None),
@@ -89,13 +105,16 @@ _W: list[_Row] = [
     ("2027-03-15", 4, 3.0, 1.0, 0, "Race", "Chianti 120K · 20 Mar"),
 ]
 
-# Weeks with Dan's own km target and no vert target; the rest of their phase's totals
-# is split over the other weeks.
-OWN_KM = {
-    dt.date(2026, 10, 26): 40.0,
-    dt.date(2026, 11, 2): 40.0,
-    dt.date(2026, 11, 9): 70.0,
-    dt.date(2026, 11, 16): 70.0,
+# Explicit (km, vert) targets; None leaves vert open. Remove these allocations
+# before splitting the remaining phase totals, so a change does not raise other weeks.
+OWN_TARGETS: dict[dt.date, tuple[float, float | None]] = {
+    dt.date(2026, 10, 26): (40.0, None),
+    dt.date(2026, 11, 2): (40.0, None),
+    dt.date(2026, 11, 9): (70.0, None),
+    dt.date(2026, 11, 16): (70.0, None),
+    dt.date(2026, 11, 23): (75.0, 2302.0),
+    dt.date(2026, 11, 30): (75.0, 3227.27),
+    dt.date(2026, 12, 7): (80.0, 3442.42),
 }
 
 # name, weeks, published km total, published vert total
@@ -105,8 +124,8 @@ PHASES = [
     ("S", "Slapy race", 1, 50.54, 1480),
     # W9-12 have fixed km; W12 is reduced to 6.5 h (LOG.md).
     # Remove each reduction rather than redistribute it into the other weeks.
-    ("P2", "Recovery & gym on-ramp", 5, 298.62, 2302),
-    ("P3", "Base", 8, 703, 28400),
+    ("P2", "Recovery & gym on-ramp", 5, 295, 2302),
+    ("P3", "Base", 8, 692.90, 28400),
     ("P4", "Specific build", 6, 544, 23900),
     ("P5", "Taper", 2, 97, 2550),
 ]
@@ -161,6 +180,7 @@ QUALITY: dict[str, tuple[list[tuple[str, str]], list[str], list[tuple[str, str]]
             ("Bike", "the plan's 2–2.5 h at Z2 · takes any hours R1 or R2 cut from running"),
         ],
         [
+            "Dan's W14 override (30 Nov–6 Dec): 75 km, no double long; one strides session, one uphill-sprint session, one uphill treadmill session, 2–2.5 h bike and 1–2 gym sessions. Monday's 8×10″ uphill sprints count as the sprint session. The treadmill replaces the phase's strength-endurance hill, not an extra weighted session; effort and duration remain open. W15 (7–13 Dec): 80 km with a double long, durations open. Running hours are planning estimates, not time or pace to force; recheck W15 against W14's completed load.",
             "Our plan: a base block of Z1–Z2 volume around one hill session. Kilian (2024): his base runs Dec–Mar at ~30 h a week, mostly Z2 skimo with 40–70 km of running and one progressive run to touch Z4–Z5; his uphill threshold belongs to the specific block (P4).",
             "Scale: Dan logged 490 h of running, riding and gym in 2025, about 9.4 h a week. Kilian asks readers to plan to their own needs, not to copy other athletes (Western States 2025).",
             "Our adaptation: the hill session. mtnath (2019) climbs 500–750 m on 25–35 %, 2–3 reps, with no weight mentioned. Uphill Athlete adds 5–10 % of body weight to start, on 30–100 % slopes, and warns HR reads below Z3 under weight: the legs set the limit. Petřín's 15 % is under both ranges. +3–6 kg assumes ~67 kg, inferred from a ride's W/kg, not weighed.",
@@ -210,7 +230,7 @@ QUALITY: dict[str, tuple[list[tuple[str, str]], list[str], list[tuple[str, str]]
 
 
 class PlanWeek:
-    run_km: float  # set by _build from the phase totals or OWN_KM
+    run_km: float  # set by _build from the phase totals or OWN_TARGETS
     run_vert: float | None  # None: no vert target
 
     def __init__(self, i: int, row: _Row, phase: str) -> None:
@@ -233,15 +253,17 @@ def _build() -> list[PlanWeek]:
     for code, _name, n, km, vert in PHASES:
         rows = _W[i : i + n]
         block = [PlanWeek(i + j, r, code) for j, r in enumerate(rows)]
-        split = [w for w in block if w.start not in OWN_KM]
-        split_km = km - sum(OWN_KM[w.start] for w in block if w not in split)
+        split = [w for w in block if w.start not in OWN_TARGETS]
+        fixed = [OWN_TARGETS[w.start] for w in block if w not in split]
+        split_km = km - sum(k for k, _ in fixed)
+        split_vert = vert - sum(v for _, v in fixed if v is not None)
         run_h = sum(w.run_h for w in split)
         for w in block:
             if w in split:
                 share = w.run_h / run_h
-                w.run_km, w.run_vert = split_km * share, vert * share
+                w.run_km, w.run_vert = split_km * share, split_vert * share
             else:
-                w.run_km, w.run_vert = OWN_KM[w.start], None
+                w.run_km, w.run_vert = OWN_TARGETS[w.start]
         weeks += block
         i += n
     return weeks

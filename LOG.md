@@ -43,6 +43,112 @@ flags, and how Dan felt about it.
 **Open:** what Dan hasn't decided yet.
 ```
 
+## Week of 2026-12-07 · plan wk 15 (P3)
+
+**3 Dec decision:** Dan: "This week I will have no double long. But next week
+yes, and let's plan 80k for next week." W15 is 7–13 Dec: 80 km with a double
+long. Durations and distribution remain Dan's to choose; no day-by-day plan.
+Retain the existing 8 h running / 2 h bike / 2 h gym budgets (12 h total), with
+running hours an estimate rather than a pace or time requirement. This does not
+carry W14's treadmill session forward as an additional prescribed workout.
+
+**Checks, conditional on W14:** at 7–7.5 h in W14, an 8 h W15 gives R1
+1.14–1.07 (passes 1.25); W14 would need at least 6.4 h for that estimate to
+pass, not an instruction to add running to earn the baseline. Using W11–13's
+published 6.15 / 6.04 / 7.00 h and projected W14 7–7.5 h, R2 is approximately
+1.22–1.20 (passes 1.44). Recheck against the completed W14 and actual running
+time, especially if 80 km takes longer than 8 h. R3 only binds above 8 h and
+then requires at least 300 m/h; the existing 3,442 m displayed target remains.
+R6 passes at 80 km; no flat I/R is adopted. December is in the injury-risk
+window. A double long changes the concentration of load even when weekly
+ratios pass; do not automatically make it a bigger intensity week as well.
+
+**Plan changes:** W15 derived 85.21 → fixed 80 km; double long retained but
+the old 3:00+2:30 durations are left open. Together with W14's change below,
+P3 total 703 → 692.90 km. Preserve the existing weekly vert targets to display
+precision and do not redistribute the removed distance into later weeks.
+
+**Open:** W14's completed load and symptoms; the two long-run durations.
+
+## Week of 2026-11-30 · plan wk 14 (P3)
+
+**3 Dec decision:** Dan expects 75 km for both last week (W13, 23–29 Nov) and
+this week (W14, 30 Nov–6 Dec), with no double long this week. His earlier
+weekly choices remain: one strides session, one uphill-sprint session, one
+uphill treadmill session, 2–2.5 h bike and 1–2 gym sessions. Monday's confirmed
+8×10-second uphill sprints count as the sprint session. The treadmill replaces
+the phase's hill workout rather than adding a weighted hill session on top.
+Its effort and duration remain open. No day-by-day schedule is prescribed.
+
+**Close week (2026-11-23):** the live payload generated 2 Dec at 02:56 UTC
+records 7.00 h running / 75.2 km / 2,536 m, against Dan's 75 km / estimated
+7 h target; 2.34 h bike. Longest run 140 min / 24.5 km / 1,129 m on Saturday.
+R1 1.16 passes; R2 1.45 narrowly exceeds 1.44 and remains flagged. Dan reports
+one main gym session. The cache contains 57 min WeightTraining plus 13 min
+calf work, currently grouped as other, so the displayed zero gym is not evidence
+that he skipped strength. Actual 75.2 km is not rewritten to match the target.
+
+**Checks:** keep the existing 7.5 h running estimate, not a required time or
+pace. Against W13's 7.00 h, R1 is approximately 1.07 (passes 1.25); R2 is
+approximately 1.32 against W10–13's 3.54 / 6.15 / 6.04 / 7.00 h (passes 1.44).
+R3 does not bind at 7.5 h; the existing 3,227 m displayed target remains.
+R6 passes at 75 km. No flat I/R is adopted, and December is in the injury-risk
+window. These volume checks do not measure the local calf/Achilles load from
+sprints, uphill treadmill work and gym, or establish that the combination is safe.
+
+**Plan changes:** W14 derived 79.89 → fixed 75 km. Replace the old 3:00+2:15
+double-long format with Dan's weekly choices and explicit "No double long".
+Retain 7.5 h running / 2.5 h bike / 2 h gym / 12 h total as planning budgets;
+the bike/gym numbers are the upper end of Dan's ranges, not extra sessions.
+W13's previously agreed 75 km target is included in this publication as well.
+
+**Open:** treadmill effort and duration; recovery from the sprints; final W14
+running hours before confirming W15's double-long load. The latest checked
+snapshot is through 1 Dec, not a claim that later sessions have been refreshed.
+
+## Week of 2026-11-23 · plan wk 13 (P2)
+
+**3 Dec close-week amendment:** target confirmed at 75 km, actual 75.2 km /
+7.00 h / 2,536 m (see W14's close-week review). Dan completed one main gym
+session, not the two planned. Preserve the original decision below as history;
+the 75 km target must not remain an unpublished local change.
+
+**25 Nov decision:** Dan: "Let's plan 75km for this week to make it more
+progressive. I may do some harder session on an uphill treadmill." This is W13
+(23–29 Nov), not the W11 discussed earlier in this thread. Dan then confirmed:
+"75k, 2x gym, 2x 1h bike. I can do strides and likely one harder session on a
+treadmil in gym with uphills." Record one strides session and keep the harder
+uphill session tentative. No day-by-day plan or treadmill dose is prescribed.
+
+**Close week (2026-11-16):** latest published payload, built 24 Nov at 17:29 UTC,
+records 6.04 h running / 70.7 km / 1,715 m climb, plus 1.99 h bike; no recorded
+gym in that week. Longest run 124 min. W11 was 6.15 h / 70.0 km. The current
+cache is through 24 Nov: W13 has 0.92 h / 10.0 km / 339 m running and 1 h bike.
+Tuesday also has 57 min WeightTraining, currently classified as other rather
+than gym; this is not evidence that no strength session occurred.
+
+**Checks:** 75 km is approximately 6.1% above W12's 70.7 km, but below the
+existing W13 target of 78.62 km. Keep the existing 7 h running budget as an
+estimate, not a required pace or time to fill. At 7 h, R1 is approximately 1.16
+against W12's 6.04 h (passes 1.25); R2 is approximately 1.45 against W9–12's
+3.57 / 3.54 / 6.15 / 6.04 h (slightly above 1.44). Those rounded actuals imply
+an R2 ceiling of about 6.95 h; recheck against final actual durations. R3 only
+binds over 8 h; the existing 2,302 m plan target remains. R6 passes at 75 km.
+Thresholds are unchanged; passing a distance check does not establish safety.
+
+**Plan changes:** W13 running distance 78.62 → 75 km; P2 total 298.62 → 295 km.
+W13 is P2's only distance-derived week, so this leaves every other week's
+exact targets unchanged. Retain 7 h running / 2 h bike / 2 h gym / 11 h total
+and the existing Long 2:45 entry. Make the session counts explicit in the week
+summary: one strides session, two gym sessions and two 1 h rides; label uphill
+treadmill work tentative. The existing long-run duration is not newly prescribed.
+
+**Open:** treadmill effort, incline, duration and calf response. A harder
+session is tentative, not an adopted workout; it would replace easy running
+within the weekly volume, not be added on top. Uphill running still loads the
+calf/Achilles and is not exempt from the volume/intensity tradeoff. Do not infer
+permission for flat intervals or hill sprints from this tentative suggestion.
+
 ## Week of 2026-11-16 · plan wk 12 (P2)
 
 **8 Nov evening amendment:** W11 is now aimed at 70 km / estimated 6.25 h,
