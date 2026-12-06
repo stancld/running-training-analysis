@@ -157,6 +157,17 @@ rewritten. Labels, feel, notes and relative effort remain manual; titles are
 displayed as written, not interpreted as workout labels. New activities without RE
 use the existing load fallback, rather than inventing effort or workout labels.
 
+For confirmed treadmill ascent missing from the import, run the refresh workflow
+with `elevation_date`, the exact `elevation_name` and `elevation_metres` (the total
+ascent, not an increment). Leave all three blank for a normal refresh. The local
+equivalent is `uv run python scripts/fetch_zones.py --set-elevation DATE NAME METRES`
+on a restored cache. This appends private `data/elevation.csv`, matched by date,
+sport, exact distance and moving minutes; ambiguous sessions fail rather than
+receiving the wrong ascent. The latest correction replaces the imported climb
+for all totals and guardrails. Raw activity rows, names and other measurements
+stay unchanged. Corrections survive checkpoints and future refreshes; repeating
+the same correction does not add elevation twice. Never commit the correction CSV.
+
 Every CI run uses `--restore` to download the archive and token from one exact
 private-repository commit. It saves Strava's returned encrypted refresh token
 **before** using the access token; only a successfully fetched

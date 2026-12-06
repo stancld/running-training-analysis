@@ -12,6 +12,7 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -433,6 +434,27 @@ def _refresh() -> None:
     print(f"activities.csv: appended {len(fresh)} activities; including today")
 
 
+def _set_elevation(day: str, name: str, elevation: str) -> None:
+    date = dt.date.fromisoformat(day)
+    vert = float(elevation)
+    if not math.isfinite(vert) or vert < 0:
+        raise ValueError("elevation must be a finite, non-negative number of metres")
+    acts = data.Dataset.load().activities
+    matches = [a for a in acts if a.date == date and a.name == name]
+    if len(matches) != 1 or not matches[0].is_run:
+        raise ValueError("elevation correction requires exactly one named run on that date")
+    a = matches[0]
+    if sum((b.date, b.sport, b.km, b.mins) == (a.date, a.sport, a.km, a.mins) for b in acts) != 1:
+        raise ValueError("elevation correction has ambiguous session measurements")
+    if a.vert != vert:
+        _append(
+            "elevation.csv",
+            ["date", "sport", "km", "min", "vert"],
+            [[day, a.sport, a.km, a.mins, vert]],
+        )
+    print(f"elevation correction: {day}, {vert:g} m total (not additional climb)")
+
+
 def main() -> int:
     if (
         sys.argv[1:] in (["--restore"], ["--save"], ["--seed"])
@@ -451,8 +473,13 @@ def main() -> int:
         _save()
     elif sys.argv[1:] == ["--seed"]:
         _save(seed=True)
+    elif len(sys.argv) == 5 and sys.argv[1] == "--set-elevation":
+        _set_elevation(*sys.argv[2:])
     elif sys.argv[1:]:
-        raise SystemExit("usage: fetch_zones.py [--refresh|--restore|--save|--seed]")
+        raise SystemExit(
+            "usage: fetch_zones.py [--refresh|--restore|--save|--seed] "
+            "or --set-elevation DATE NAME METRES"
+        )
     else:
         token = _access_token()
         after = int(dt.datetime.combine(plan.PLAN_START, dt.time(), tzinfo=dt.UTC).timestamp())

@@ -294,6 +294,50 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[], dict[s
     return run
 
 
+def test_treadmill_elevation_replaces_ascent_without_losing_titles(
+    tmp_path: Path, site: Callable[[], dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = (
+        "date,sport,km,min,vert\n"
+        "2026-09-04,Run,9.8,60,0\n"
+        "2026-09-04,Run,5,35,150\n"
+        "2026-09-04,VirtualRide,20,40,300\n"
+    )
+    (tmp_path / "activities.csv").write_text(original)
+    (tmp_path / "strava_titles.csv").write_text(
+        "date,id,sport,km,min,vert,name\n2026-09-04,123,Run,9.8,60,0,Treadmill tempo\n"
+    )
+    monkeypatch.setattr(config, "TODAY", dt.date(2026, 9, 6))
+    monkeypatch.delenv("TRAINING_STATE_KEY", raising=False)
+
+    for elevation in ("700", "618", "618"):
+        monkeypatch.setattr(
+            fetch_zones.sys,
+            "argv",
+            ["fetch_zones.py", "--set-elevation", "2026-09-04", "Treadmill tempo", elevation],
+        )
+        assert fetch_zones.main() == 0
+    assert (tmp_path / "activities.csv").read_text() == original
+    p = site()
+    w = p["diary"][0]
+    assert (w["run_vert"], p["weeks"][0]["vert"]) == (768, 768)
+    assert [(a["name"], a["vert"]) for d in w["days"] for a in d["acts"]] == [
+        ("Treadmill tempo", 618),
+        (None, 150),
+        (None, 300),
+    ]
+    # A failed lookup must not change an already confirmed correction.
+    corrections = (tmp_path / "elevation.csv").read_bytes()
+    monkeypatch.setattr(
+        fetch_zones.sys,
+        "argv",
+        ["fetch_zones.py", "--set-elevation", "2026-09-04", "Missing run", "900"],
+    )
+    with pytest.raises(ValueError, match="exactly one named run"):
+        fetch_zones.main()
+    assert (tmp_path / "elevation.csv").read_bytes() == corrections
+
+
 def test_payload_carries_the_cache(
     tmp_path: Path, site: Callable[[], dict[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:

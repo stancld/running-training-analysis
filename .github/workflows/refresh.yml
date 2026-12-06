@@ -5,6 +5,16 @@ on:
     # 07:23 Prague in winter, 08:23 in summer; ingest completed local days only.
     - cron: '23 6 * * *'
   workflow_dispatch:
+    inputs:
+      elevation_date:
+        description: 'Optional correction: session date (YYYY-MM-DD)'
+        type: string
+      elevation_name:
+        description: 'Exact session name on that date'
+        type: string
+      elevation_metres:
+        description: 'Confirmed total ascent in metres, not additional ascent'
+        type: string
 
 permissions:
   contents: read
@@ -47,13 +57,20 @@ jobs:
           GH_TOKEN: ${{ secrets.TRAINING_STATE_TOKEN }}
           TRAINING_STATE_KEY: ${{ secrets.TRAINING_STATE_KEY }}
       - name: Validate and persist successful ingestion
-        run: |
-          set -euo pipefail
-          uv run tl site
-          uv run python scripts/fetch_zones.py --save
         env:
           GH_TOKEN: ${{ secrets.TRAINING_STATE_TOKEN }}
           TRAINING_STATE_KEY: ${{ secrets.TRAINING_STATE_KEY }}
+          ELEVATION_DATE: ${{ inputs.elevation_date }}
+          ELEVATION_NAME: ${{ inputs.elevation_name }}
+          ELEVATION_METRES: ${{ inputs.elevation_metres }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$ELEVATION_DATE$ELEVATION_NAME$ELEVATION_METRES" ]]; then
+            uv run python scripts/fetch_zones.py --set-elevation \
+              "$ELEVATION_DATE" "$ELEVATION_NAME" "$ELEVATION_METRES"
+          fi
+          uv run tl site
+          uv run python scripts/fetch_zones.py --save
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
       - working-directory: web
         run: |

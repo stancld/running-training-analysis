@@ -80,6 +80,20 @@ def _attach_titles(acts: list[Activity]) -> None:
             matches[key][0].name = names[0] or None
 
 
+def _attach_elevation(acts: list[Activity]) -> None:
+    """Manual treadmill climb replaces the imported value without changing source rows."""
+    matches = defaultdict(list)
+    for a in acts:
+        matches[(a.date, a.sport, a.km, a.mins)].append(a)
+    for d, r in read_rows("elevation.csv"):
+        key = (d, r["sport"], float(r["km"]), float(r["min"]))
+        candidates = matches[key]
+        vert = float(r["vert"])
+        if len(candidates) != 1 or not math.isfinite(vert) or vert < 0:
+            raise ValueError(f"invalid or ambiguous elevation correction on {d}")
+        candidates[0].vert = vert
+
+
 def _attach_streams(acts: list[Activity]) -> None:
     """Attach zone seconds from the stream caches, matched to same-day activities by duration."""
 
@@ -206,6 +220,7 @@ class Dataset:
                 a.hr = v
         _attach_streams(acts)
         _attach_titles(acts)
+        _attach_elevation(acts)
 
         for d, items in notes.items():
             same_day = runs_first(a for a in acts if a.date == d)
