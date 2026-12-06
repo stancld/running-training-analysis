@@ -45,6 +45,47 @@ flags, and how Dan felt about it.
 
 ## Week of 2026-12-07 · plan wk 15 (P3)
 
+**6 Dec amendment:** Dan chooses the proposed double long: Thursday 10 Dec,
+2 h flat; Friday 11 Dec in the morning, 2.5 h on familiar terrain. Tuesday
+uphill sprints, 80 km total, 2.5 h easy bike and no gym (a week off strength).
+The weekend is focused on recovery before Monday 14 Dec VO₂max testing.
+No additional hard treadmill or weighted hill workout is adopted. These are
+Dan's chosen days, not a new agent-written daily schedule.
+
+**Test preparation and concentration:** 4.5 h in the double is 60% of
+the revised 7.5 h running estimate. Friday morning leaves roughly three days
+before Monday's test, but does not guarantee fresh legs or an unaffected result.
+Keep Friday conditional on Thursday's recovery; shorten or skip it for unusual
+fatigue, local calf/Achilles discomfort or an altered stride. Do not force 80 km
+by crowding mileage earlier or filling the recovery weekend. The weekly ratios
+below remain conditional on W14's completed hours; they do not measure this
+concentration or test readiness. No new completed-week data was pulled for this
+amendment.
+
+Dan intends to prioritise carbohydrates and use beetroot. Carbohydrate intake
+supports refuelling, not a guarantee of muscular recovery; beetroot is not a
+substitute for recovery. Check nitrate supplement use with the testing lab and
+follow its food, supplement and exercise preparation instructions rather than
+introducing a new test-day protocol.
+
+**Plan changes, 6 Dec:** double-long durations open → Thu 2 h + Fri AM 2.5 h,
+conditional on recovery; running estimate 8 → 7.5 h; bike 2 → 2.5 h;
+gym 2 → 0 h; total 12 → 10 h. Dan also revises W14's running estimate to
+7 h for 75 km. W13's published 75.2 km in 7 h supports these estimates:
+about 5:35/km moving pace, compared with 5:36/km for W14 and 5:38/km for W15.
+These are estimates, not pace prescriptions; terrain and fatigue can change
+the time. Keep both distance and vert targets unchanged, and do not extrapolate
+this pace into later hillier weeks. The plan after 14 Dec remains to be reviewed
+in light of the maximal test.
+
+**Revised checks, 6 Dec:** at W14 7 h and W15 7.5 h, W15 R1 is about 1.07
+and R2 about 1.15 (W11–14: 6.15 / 6.04 / 7.00 / projected 7.00 h), both
+within their unchanged caps. W14 would need at least 6 h for W15's 7.5 h
+estimate to pass R1, not an instruction to fill hours. R3 does not bind at
+7.5 h; R6 passes at 80 km; no flat I/R is adopted. December remains in the
+injury-risk window. These replace the earlier 8 h projections below, not a
+claim of verified W14 actuals or test readiness.
+
 **3 Dec decision:** Dan: "This week I will have no double long. But next week
 yes, and let's plan 80k for next week." W15 is 7–13 Dec: 80 km with a double
 long. Durations and distribution remain Dan's to choose; no day-by-day plan.
@@ -68,9 +109,17 @@ the old 3:00+2:30 durations are left open. Together with W14's change below,
 P3 total 703 → 692.90 km. Preserve the existing weekly vert targets to display
 precision and do not redistribute the removed distance into later weeks.
 
-**Open:** W14's completed load and symptoms; the two long-run durations.
+**Open:** W14's completed load and symptoms; Friday's recovery decision;
+the lab's preparation instructions and the plan after Monday's maximal test.
 
 ## Week of 2026-11-30 · plan wk 14 (P3)
+
+**6 Dec estimate amendment:** Dan expects about 7 running hours for 75 km,
+not 7.5 h. Total budget 12 → 11.5 h; bike 2.5 h and gym 2 h unchanged.
+Against W13's 7.00 h, projected R1 is 1.00 and R2 about 1.23 against
+W10–13's 3.54 / 6.15 / 6.04 / 7.00 h, both within their caps. R3 does not
+bind at 7 h; R6 passes at 75 km. This supersedes the time estimates below;
+completed W14 data has not been refreshed for this amendment.
 
 **3 Dec decision:** Dan expects 75 km for both last week (W13, 23–29 Nov) and
 this week (W14, 30 Nov–6 Dec), with no double long this week. His earlier
