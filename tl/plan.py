@@ -97,11 +97,11 @@ _W: list[_Row] = [
         "Thu 2 h flat + Fri AM 2.5 h familiar terrain, recovery permitting · Tue uphill sprints · no gym · recovery weekend before Mon VO₂max",
         None,
     ),
-    ("2026-12-14", 13, 8.5, 2.5, 2.0, "A · 3:00+2:30", None),
+    ("2026-12-14", 12, 7.5, 2.5, 2.0, "A · 3:00+2:30", None),
     ("2026-12-21", 11, 7.5, 2.0, 1.5, "Long 3:00", None),
-    ("2026-12-28", 13, 8.5, 2.5, 2.0, "B · two-phase", None),
-    ("2027-01-04", 13, 9.0, 2.0, 2.0, "A · 3:00+2:30", None),
-    ("2027-01-11", 13, 9.0, 2.5, 1.5, "A · 3:15+2:30", None),
+    ("2026-12-28", 11.5, 7.0, 2.5, 2.0, "B · two-phase", None),
+    ("2027-01-04", 12, 8.0, 2.0, 2.0, "A · 3:00+2:30", None),
+    ("2027-01-11", 12, 8.0, 2.5, 1.5, "A · 3:15+2:30", None),
     ("2027-01-18", 11, 8.0, 2.0, 1.0, "Long 3:00", None),
     ("2027-01-25", 12, 8.5, 2.5, 1.0, "A · 3:15+2:30", None),
     ("2027-02-01", 13, 9.0, 2.5, 1.5, "C · race-specific", None),
@@ -123,6 +123,12 @@ OWN_TARGETS: dict[dt.date, tuple[float, float | None]] = {
     dt.date(2026, 11, 23): (75.0, 2302.0),
     dt.date(2026, 11, 30): (75.0, 3227.27),
     dt.date(2026, 12, 7): (80.0, 3442.42),
+    dt.date(2026, 12, 14): (80.0, 3657.58),
+    dt.date(2026, 12, 21): (80.0, 3227.27),
+    dt.date(2026, 12, 28): (75.0, 3657.58),
+    dt.date(2027, 1, 4): (85.0, 3872.73),
+    dt.date(2027, 1, 11): (85.0, 3872.73),
+    dt.date(2027, 1, 18): (85.0, 3442.42),
 }
 
 # name, weeks, published km total, published vert total
@@ -133,7 +139,7 @@ PHASES = [
     # W9-12 have fixed km; W12 is reduced to 6.5 h (LOG.md).
     # Remove each reduction rather than redistribute it into the other weeks.
     ("P2", "Recovery & gym on-ramp", 5, 295, 2302),
-    ("P3", "Base", 8, 692.90, 28400),
+    ("P3", "Base", 8, 645, 28400),
     ("P4", "Specific build", 6, 544, 23900),
     ("P5", "Taper", 2, 97, 2550),
 ]
@@ -188,6 +194,7 @@ QUALITY: dict[str, tuple[list[tuple[str, str]], list[str], list[tuple[str, str]]
             ("Bike", "the plan's 2–2.5 h at Z2 · takes any hours R1 or R2 cut from running"),
         ],
         [
+            "Dan's 6 Dec progression: 80 km for weeks starting 7, 14 and 21 Dec; 75 km starting 28 Dec; 85 km starting 4, 11 and 18 Jan. Running-time estimates: 7.5 h at 80 km, 7 h at 75 km, 8 h at 85 km, based on recent volume and subject to terrain. Dan associates repeated weekly mileage rises with injuries and prefers time to adapt at a stable distance. This is his chosen progression, not proof of lower injury risk; hills, intensity and long-run concentration still count. Existing climb targets and bike/gym budgets are retained, except W15's override below; cross-training can replace running load, not impose extra hours. Monday 14 Dec VO₂max testing counts as a hard effort; review that week's other quality and long runs against recovery.",
             "Dan's W14 override (30 Nov–6 Dec): 75 km, no double long; one strides session, one uphill-sprint session, one uphill treadmill session, 2–2.5 h bike and 1–2 gym sessions. Monday's 8×10″ uphill sprints count as the sprint session. The treadmill replaces the phase's strength-endurance hill, not an extra weighted session; effort and duration remain open.",
             "Dan's W15 override (7–13 Dec), confirmed 6 Dec: 80 km, Thu 2 h flat + Fri morning 2.5 h on familiar terrain, Tuesday uphill sprints, 2.5 h easy bike, no gym. Recovery-focused weekend before Monday 14 Dec VO₂max testing; no extra hard treadmill or weighted hill session. Friday is conditional on recovery from Thursday, and 80 km is not an obligation if recovery suffers. The 4.5 h pairing can leave residual fatigue despite the weekend; follow the lab's preparation instructions. Dan's running-time estimates are 7 h for W14's 75 km and 7.5 h for W15's 80 km, consistent with W13's 75.2 km in 7 h, not pace requirements. Recheck against W14's completed load.",
             "Our plan: a base block of Z1–Z2 volume around one hill session. Kilian (2024): his base runs Dec–Mar at ~30 h a week, mostly Z2 skimo with 40–70 km of running and one progressive run to touch Z4–Z5; his uphill threshold belongs to the specific block (P4).",

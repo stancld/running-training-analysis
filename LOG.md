@@ -45,6 +45,42 @@ flags, and how Dan felt about it.
 
 ## Week of 2026-12-07 · plan wk 15 (P3)
 
+**6 Dec progression amendment:** Dan prefers holding mileage steady for several
+weeks rather than repeatedly increasing it (his example: 75–85–90 then 70 km),
+which he associates with injuries. He chooses 3×80 km in December, then 75 km,
+then 3×85 km. Starting with the already agreed W15, the targets are:
+
+| Week starting | Running km | Estimated run h | Previous km / run h |
+|---|---:|---:|---:|
+| 7 Dec | 80 | 7.5 | 80 / 7.5 |
+| 14 Dec | 80 | 7.5 | 90.54 / 8.5 |
+| 21 Dec | 80 | 7.5 | 79.89 / 7.5 |
+| 28 Dec | 75 | 7.0 | 90.54 / 8.5 |
+| 4 Jan | 85 | 8.0 | 95.86 / 9.0 |
+| 11 Jan | 85 | 8.0 | 95.86 / 9.0 |
+| 18 Jan | 85 | 8.0 | 85.21 / 8.0 |
+
+Hours follow his recent 75 km / 7 h and 80 km / 7.5 h estimates, with about
+8 h for 85 km, not a required pace. Preserve existing weekly climb targets
+to display precision and bike/gym budgets, including W15's gym break below.
+Total budgets change with running hours, without automatically filling removed
+running time with more cycling. Dan can adjust hours or replace running load
+with cross-training; this is not an extra training obligation. P3 total
+692.90 → 645 km; no removed distance is redistributed into later weeks.
+Weeks from 25 Jan onward are unchanged, not newly approved by this amendment.
+
+**Progression checks:** under the estimated hours and projected W14 7 h,
+the largest R1 in this sequence is 8 / 7 = 1.14 on 4 Jan, under 1.25.
+Projected R2 remains below 1.44 (about 1.15 at most), conditional on actual
+preceding hours. The 75 → 85 km step is 13.3%, not 6.25%; km and hour ramps
+are different checks. R3 does not bind at 8 h or less; recheck if terrain
+makes actual running longer. R6 passes at 75–85 km; no flat I/R is adopted.
+All weeks remain in the Dec–Apr injury-risk window. Plateaus offer time to
+adapt but are not proven safer for Dan; vert, quality and long-run concentration
+can still increase load with constant km. The 14 Dec maximal test is a hard
+effort and that week's other quality and long runs need a recovery review;
+unchanged old session formats are not a direction to stack hard work.
+
 **6 Dec amendment:** Dan chooses the proposed double long: Thursday 10 Dec,
 2 h flat; Friday 11 Dec in the morning, 2.5 h on familiar terrain. Tuesday
 uphill sprints, 80 km total, 2.5 h easy bike and no gym (a week off strength).

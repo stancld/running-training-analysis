@@ -387,7 +387,7 @@ def test_slapy_race_week_is_separate_from_recovery(
         next(w for w in p["diary"] if w["start"] == "2026-10-19")["plan"]["phase"] == race["phase"]
     )
     # Reclassification must not redistribute weekly targets or shift later phases.
-    assert [(w["km"], w["vert"]) for w in p["plan"][7:16]] == [
+    assert [(w["km"], w["vert"]) for w in p["plan"][7:21]] == [
         (51, 1480),
         (40, None),
         (40, None),
@@ -396,7 +396,12 @@ def test_slapy_race_week_is_separate_from_recovery(
         (75, 2302),
         (75, 3227),
         (80, 3442),
-        (91, 3658),
+        (80, 3658),
+        (80, 3227),
+        (75, 3658),
+        (85, 3873),
+        (85, 3873),
+        (85, 3442),
     ]
     assert (p["plan"][13]["phase"], p["plan"][13]["start"]) == ("P3", "2026-11-30")
 
