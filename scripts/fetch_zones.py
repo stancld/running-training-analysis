@@ -1,8 +1,7 @@
 """Append HR- and power-zone seconds for plan-period runs and rides the cache lacks.
 
-Reads each activity's Strava streams once and keeps only the time per zone: runs in
-zones.csv (config.HR_ZONES), rides in ride_zones.csv (Garmin HR and power zones), so
-the cache stays small. Needs STRAVA_CLIENT_ID,
+Keeps only the time per zone: runs in zones.csv or coros_zones.csv by date,
+rides in ride_zones.csv (Garmin HR and power zones). Needs STRAVA_CLIENT_ID,
 STRAVA_CLIENT_SECRET and STRAVA_REFRESH_TOKEN; Strava may rotate the refresh
 token, so the newest one is kept in ~/.config/tl/strava_refresh_token (mode 600).
 """
@@ -290,29 +289,6 @@ def _seconds(streams: dict[str, Any], key: str, zones: tuple) -> list[int] | Non
     return [round(s) for s in out] if any(out) else None
 
 
-# cache file, Strava sport types, stream keys, header, how a stream becomes zone columns
-KINDS = (
-    ("zones.csv", RUNS, "time,heartrate,moving", [f"z{i}" for i in range(1, 6)]),
-    (
-        "ride_zones.csv",
-        config.BIKE,
-        "time,heartrate,watts,moving",
-        [f"z{i}" for i in range(1, 6)] + [f"p{i}" for i in range(1, 8)],
-    ),
-)
-
-
-def _row(kind: str, streams: dict[str, Any]) -> list[int | str] | None:
-    if kind == "zones.csv":
-        hr = _seconds(streams, "heartrate", config.HR_ZONES)
-        return list(hr) if hr else None
-    hr = _seconds(streams, "heartrate", config.BIKE_HR_ZONES)
-    watts = _seconds(streams, "watts", config.POWER_ZONES)
-    if not hr and not watts:
-        return None
-    return [*(hr or [""] * 5), *(watts or [""] * 7)]
-
-
 def _have(kind: str) -> set[tuple[str, int]]:
     return {(d.isoformat(), round(float(r["min"]))) for d, r in data.read_rows(kind)}
 
@@ -330,14 +306,24 @@ def _activities(token: str, after: int, before: int) -> list[dict[str, Any]]:
 
 
 def _zones(token: str, acts: list[dict[str, Any]]) -> None:
-    for kind, sports, keys, header in KINDS:
-        path = config.path(kind)
+    pending: dict[str, list[dict[str, Any]]] = {}
+    for a in acts:
+        if a["sport_type"] not in RUNS | config.BIKE or not (
+            a.get("has_heartrate") or a.get("device_watts")
+        ):
+            continue
+        day = dt.date.fromisoformat(a["start_date_local"][:10])
+        kind = config.zone_file(day, config.group_of(a["sport_type"]))
+        pending.setdefault(kind, []).append(a)
+
+    for kind, todo in pending.items():
+        bands = config.ZONE_FILES[kind]
+        ride = kind == "ride_zones.csv"
+        keys = "time,heartrate,watts,moving" if ride else "time,heartrate,moving"
+        header = ["date", "min", *(code.lower() for code, *_ in bands)]
+        if ride:
+            header.extend(f"p{i}" for i in range(1, len(config.POWER_ZONES) + 1))
         have = _have(kind)
-        todo = [
-            a
-            for a in acts
-            if a["sport_type"] in sports and (a.get("has_heartrate") or a.get("device_watts"))
-        ]
         rows = []
         for a in sorted(todo, key=lambda a: a["start_date_local"]):
             key = (a["start_date_local"][:10], round(a["moving_time"] / 60))
@@ -346,14 +332,14 @@ def _zones(token: str, acts: list[dict[str, Any]]) -> None:
             streams = _call(
                 f"{API}/activities/{a['id']}/streams?keys={keys}&key_by_type=true", token
             )
-            if row := _row(kind, streams):
-                rows.append([*key, *row])
-        new = not path.exists()
-        with path.open("a", newline="") as fh:
-            w = csv.writer(fh)
-            if new:
-                w.writerow(["date", "min", *header])
-            w.writerows(rows)
+            hr = _seconds(streams, "heartrate", bands)
+            watts = _seconds(streams, "watts", config.POWER_ZONES) if ride else None
+            if hr or watts:
+                row = [*key, *(hr or [""] * len(bands))]
+                if ride:
+                    row.extend(watts or [""] * len(config.POWER_ZONES))
+                rows.append(row)
+        _append(kind, header, rows)
         sys.stdout.write(f"{kind}: appended {len(rows)} of {len(todo)} activities\n")
 
 

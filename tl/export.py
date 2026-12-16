@@ -1,6 +1,7 @@
 """JSON export — the shape the diary artifact reads."""
 
 import datetime as dt
+import itertools
 from typing import TYPE_CHECKING, Any
 
 from tl import config, periods, plan
@@ -132,9 +133,12 @@ def _quality() -> dict[str, Any]:
 def _zones(ds: Dataset) -> dict[str, Any]:
     """Run and ride time per zone for each phase that has started, and its weeks."""
     out = []
-    for code, name, *_ in plan.PHASES:
-        weeks = plan.PHASE_WEEKS[code]
-        start, end = weeks[0].start, weeks[-1].start + dt.timedelta(days=6)
+    # Split the base phase at the test week: the old and new bins cannot be added.
+    for (code, _), block in itertools.groupby(
+        plan.WEEKS, key=lambda w: (w.phase, w.start >= config.COROS_START)
+    ):
+        weeks = list(block)
+        start, end = weeks[0].start, weeks[-1].end
         if start > config.TODAY:
             break
         acts = [a for a in ds.activities if start <= a.date <= end]
@@ -154,7 +158,7 @@ def _zones(ds: Dataset) -> dict[str, Any]:
         out.append(
             {
                 "phase": code,
-                "name": name,
+                "name": plan.PHASE_NAME[code],
                 "start": start.isoformat(),
                 "end": end.isoformat(),
                 "current": start <= config.TODAY <= end,
@@ -163,6 +167,8 @@ def _zones(ds: Dataset) -> dict[str, Any]:
             }
         )
     return {
+        "coros_start": config.COROS_START.isoformat(),
+        "strava_bands": _bands(config.STRAVA_HR_ZONES),
         "bands": _bands(config.HR_ZONES),
         "bike_bands": _bands(config.BIKE_HR_ZONES),
         "power_bands": _bands(config.POWER_ZONES),

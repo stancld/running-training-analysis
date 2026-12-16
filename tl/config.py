@@ -56,13 +56,23 @@ KM_CEILING = 100.0  # R6 — hard weekly running-kilometre ceiling
 RISK_MONTHS = (12, 1, 2, 3, 4)  # Dec-Apr: 6 of 9 overuse onsets
 BANNED_TYPES = {"I", "R"}  # R4 — no interval/repetition work this season
 
-# Dan's running HR zones from Strava, as set in zonelens: (code, name, top bpm, inclusive).
-HR_ZONES = (
+# Stream caches store seconds per band, not samples. Keep the original bands for
+# runs before the Monday of the lab test. Each upper bound is inclusive.
+COROS_START = dt.date(2026, 12, 14)
+STRAVA_HR_ZONES = (
     ("Z1", "Recovery", 139),
     ("Z2", "Endurance", 163),
     ("Z3", "Tempo", 173),
     ("Z4", "Threshold", 181),
     ("Z5", "Anaerobic", None),
+)
+HR_ZONES = (
+    ("Z1", "Recovery", 139),
+    ("Z2", "Aerobic endurance", 160),
+    ("Z3", "Aerobic power", 174),
+    ("Z4", "Threshold", 183),
+    ("Z5", "Anaerobic endurance", 188),
+    ("Z6", "Anaerobic power", None),
 )
 # Cycling zones from Garmin: HR, and power from the ride's watts stream.
 BIKE_HR_ZONES = (
@@ -81,6 +91,18 @@ POWER_ZONES = (
     ("Z6", "Anaerobic", 424),
     ("Z7", "Neuromuscular", None),
 )
+
+ZONE_FILES = {
+    "zones.csv": STRAVA_HR_ZONES,
+    "coros_zones.csv": HR_ZONES,
+    "ride_zones.csv": BIKE_HR_ZONES,
+}
+
+
+def zone_file(day: dt.date, group: SportGroup) -> str:
+    if group == SportGroup.BIKE:
+        return "ride_zones.csv"
+    return "coros_zones.csv" if day >= COROS_START else "zones.csv"
 
 
 def zone_index(value: float, zones: tuple[tuple[str, str, int | None], ...]) -> int:

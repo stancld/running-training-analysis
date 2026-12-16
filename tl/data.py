@@ -100,25 +100,23 @@ def _attach_streams(acts: list[Activity]) -> None:
     def by_dur(a: Activity, r: _ZoneRow) -> float:
         return abs(a.mins - r[0])
 
-    files = (
-        (config.SportGroup.RUN, "zones.csv", False),
-        (config.SportGroup.BIKE, "ride_zones.csv", True),
-    )
-    for group, name, ride in files:
+    days = defaultdict(list)
+    for a in acts:
+        if a.group in (config.SportGroup.RUN, config.SportGroup.BIKE):
+            days[config.zone_file(a.date, a.group), a.date].append(a)
+    for name, bands in config.ZONE_FILES.items():
         rows: dict[dt.date, list[_ZoneRow]] = _by_day(
             name,
-            lambda r, ride=ride: (
+            lambda r, bands=bands: (
                 float(r["min"]),
-                [float(r[f"z{i}"]) for i in range(1, 6)] if r["z1"] else None,
-                [float(r[f"p{i}"]) for i in range(1, 8)] if ride and r["p1"] else None,
+                [float(r[code.lower()]) for code, *_ in bands] if r["z1"] else None,
+                [float(r[f"p{i}"]) for i in range(1, 8)] if r.get("p1") else None,
             ),
         )
-        days = defaultdict(list)
-        for a in acts:
-            if a.group == group:
-                days[a.date].append(a)
-        for d, day in days.items():
-            for a, (_, z, p) in _pair(day, rows.get(d, []), by_dur):
+        for d, streams in rows.items():
+            if not (day := days.get((name, d))):
+                continue
+            for a, (_, z, p) in _pair(day, streams, by_dur):
                 a.zones, a.power = z, p
 
 
@@ -136,8 +134,7 @@ class Activity:
     hr: float | None
     name: str | None
     note: str | None
-    # Seconds per HR zone from the HR stream (zones.csv for runs, ride_zones.csv for
-    # rides) and per power zone from a ride's watts stream, when fetched.
+    # Seconds per zone from the HR and ride power streams, when fetched.
     zones: list[float] | None
     power: list[float] | None
 

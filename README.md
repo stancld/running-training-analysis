@@ -62,7 +62,8 @@ that the laptop's jump bar uses.
    matched to runs by duration.
 2. Session notes go in `data/notes.csv` (`date,name,note`).
 3. `uv run python scripts/fetch_zones.py` appends zone seconds for new
-   plan-period runs to `zones.csv` and rides (HR and power) to `ride_zones.csv`
+   plan-period runs to `coros_zones.csv` (`zones.csv` before 14 Dec 2026)
+   and rides (HR and power) to `ride_zones.csv`
    from their Strava streams (needs
    `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` and a refresh token with
    `activity:read_all`). Runs without a row fall back to their average HR.
@@ -71,6 +72,13 @@ that the laptop's jump bar uses.
 5. Once a week, review the close week with an agent in `LOG.md`: Dan plans the next
    one, the agent checks it against the guardrails, and his volume changes go into
    `tl/plan.py`.
+
+From 14 Dec 2026 (W16), runs use Dan's six COROS bands: ≤139, 140–160,
+161–174, 175–183, 184–188 and ≥189 bpm. The dashboard splits P3 at that
+Monday. Earlier runs keep their five Strava bands because the cache contains
+zone totals, not the original samples. The normal refresh fills missing COROS
+rows within its overlap without changing `zones.csv`. Total still adds run and
+ride minutes by zone number; only runs contribute to Z6.
 
 ### From an Amp orb
 
@@ -85,7 +93,7 @@ committed payload. An Amp orb can run the same workflow on a copy of the cache:
    the orb's `~/.config/tl/strava_refresh_token`, so update the secret with it.
 3. `uv run tl site`, `uv run pytest`, then commit and push
    only `web/src/payload.json`; the CSVs stay gitignored.
-4. Download the updated `zones.csv` and `ride_zones.csv` back to Dan's machine;
+4. Download the updated `zones.csv`, `coros_zones.csv` and `ride_zones.csv` back to Dan's machine;
    the orb's copy is disposable, not a durable checkpoint.
 
 ### Free daily refresh (GitHub-only, requires private setup)

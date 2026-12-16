@@ -382,6 +382,63 @@ def test_payload_carries_the_cache(
     assert current["days"][0]["acts"][0]["sport"] == "Workout"
 
 
+def test_coros_test_week_uses_new_streams_without_relabelling_old_ones(
+    tmp_path: Path, site: Callable[[], dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "TODAY", dt.date(2026, 12, 16))
+    (tmp_path / "activities.csv").write_text(
+        "date,sport,km,min,vert\n2026-12-13,Run,5,25,0\n2026-12-14,Run,2,10,0\n"
+        "2026-12-15,TrailRun,4,24,90\n2026-12-15,Ride,15,30,0\n"
+    )
+    old = "date,min,z1,z2,z3,z4,z5\n2026-12-13,25,0,1200,0,0,300\n2026-12-14,10,0,600,0,0,0\n"
+    (tmp_path / "zones.csv").write_text(old)
+    (tmp_path / "hr.csv").write_text("date,min,hr\n2026-12-15,24,162\n")
+    (tmp_path / "ride_zones.csv").write_text(
+        "date,min,z1,z2,z3,z4,z5,p1,p2,p3,p4,p5,p6,p7\n"
+        "2026-12-15,30,0,0,0,0,1800,0,1800,0,0,0,0,0\n"
+    )
+    calls = []
+
+    def stream(url: str, token: str) -> dict:  # noqa: ARG001
+        calls.append(url)
+        return {
+            "time": {"data": list(range(0, 661, 60))},
+            "heartrate": {"data": [0, 139, 140, 160, 161, 174, 175, 183, 184, 188, 189, 190]},
+            "moving": {"data": [True] * 11 + [False]},
+        }
+
+    monkeypatch.setattr(fetch_zones, "_call", stream)
+    acts = [
+        {
+            "id": i,
+            "sport_type": "Run",
+            "has_heartrate": True,
+            "moving_time": mins * 60,
+            "start_date_local": f"2026-12-{i}T10:00:00",
+        }
+        for i, mins in ((13, 25), (14, 10))
+    ]
+    monkeypatch.delenv("TRAINING_STATE_KEY", raising=False)
+    monkeypatch.setattr(fetch_zones.sys, "argv", ["fetch_zones.py"])
+    monkeypatch.setattr(fetch_zones, "_access_token", lambda: "test")
+    monkeypatch.setattr(fetch_zones, "_activities", lambda *_: acts)
+    assert fetch_zones.main() == 0
+    assert fetch_zones.main() == 0
+    assert len(calls) == 1
+    assert "/activities/14/" in calls[0]
+    assert (tmp_path / "zones.csv").read_text() == old
+    zones = site()["zones"]
+    assert [b["hi"] for b in zones["bands"]] == [139, 160, 174, 183, 188, None]
+    assert [b["hi"] for b in zones["strava_bands"]] == [139, 163, 173, 181, None]
+    before, after = zones["phases"][-2:]
+    assert (before["end"], after["start"], after["current"]) == ("2026-12-13", "2026-12-14", True)
+    assert before["run"]["minutes"] == [0, 20, 0, 0, 5]
+    assert after["run"]["minutes"] == [1, 2, 26, 2, 2, 1]
+    assert (after["run"]["stream"], after["run"]["measured"]) == (10, 24)
+    assert after["weeks"][0]["run"] == after["run"]
+    assert after["bike"]["minutes"] == [0, 0, 0, 0, 30]
+
+
 def test_slapy_race_week_is_separate_from_recovery(
     tmp_path: Path, site: Callable[[], dict[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:

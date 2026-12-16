@@ -171,7 +171,14 @@ export type Payload = {
   quality: Record<string, Quality>;
   diary: DiaryWeek[];
   fitness: Fit[];
-  zones: { bands: ZoneBand[]; bike_bands: ZoneBand[]; power_bands: ZoneBand[]; phases: PhaseZones[] };
+  zones: {
+    coros_start?: string;
+    strava_bands?: ZoneBand[];
+    bands: ZoneBand[];
+    bike_bands: ZoneBand[];
+    power_bands: ZoneBand[];
+    phases: PhaseZones[];
+  };
   guardrails: { wow: number; acwr: number; vert_floor: number; big_week_h: number; km: number };
 };
 

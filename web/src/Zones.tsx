@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DATA, type PhaseZones, type WeekZones, type ZoneBand, type ZoneSplit } from './data';
-import { hm, span } from './format';
+import { day, hm, span } from './format';
 
 type Mode = 'run' | 'total';
 type Split = { run: ZoneSplit; bike: ZoneSplit };
@@ -8,9 +8,9 @@ type Split = { run: ZoneSplit; bike: ZoneSplit };
 const range = (lo: number, hi: number | null) => (lo === 0 ? `≤ ${hi}` : hi === null ? `> ${lo}` : `${lo + 1}–${hi}`);
 const pct = (m: number, total: number) => (total ? Math.round((m / total) * 100) : 0);
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
-// Total adds runs and rides zone by zone; each sport keeps its own limits (Strava running, Garmin cycling).
+// Garmin rides have no sixth zone, so Z6 in Total contains only running time.
 const hrMinutes = (z: Split, mode: Mode) =>
-  mode === 'run' ? z.run.minutes : z.run.minutes.map((m, i) => m + z.bike.minutes[i]);
+  mode === 'run' ? z.run.minutes : z.run.minutes.map((m, i) => m + (z.bike.minutes[i] ?? 0));
 const parts = (zs: Split[], mode: Mode) => zs.flatMap(z => (mode === 'run' ? [z.run] : [z.run, z.bike]));
 const streamShare = (ps: ZoneSplit[]) =>
   pct(sum(ps.map(p => p.stream)), sum(ps.map(p => p.stream + p.measured + p.modelled)));
@@ -79,8 +79,7 @@ function Breakdown({
   );
 }
 
-function WeekColumns({ weeks, mode }: { weeks: WeekZones[]; mode: Mode }) {
-  const { bands } = DATA.zones;
+function WeekColumns({ weeks, mode, bands }: { weeks: WeekZones[]; mode: Mode; bands: ZoneBand[] }) {
   const rows = weeks.map(w => ({ w, m: hrMinutes(w, mode) }));
   const top = Math.max(1, ...rows.map(r => sum(r.m)));
   return (
@@ -117,8 +116,8 @@ function WeekColumns({ weeks, mode }: { weeks: WeekZones[]; mode: Mode }) {
   );
 }
 
-function PhaseRow({ p, mode }: { p: PhaseZones; mode: Mode }) {
-  const { bands, power_bands } = DATA.zones;
+function PhaseRow({ p, mode, bands }: { p: PhaseZones; mode: Mode; bands: ZoneBand[] }) {
+  const { power_bands } = DATA.zones;
   const [open, setOpen] = useState(p.current);
   const hr = hrMinutes(p, mode),
     total = sum(hr),
@@ -164,18 +163,20 @@ function PhaseRow({ p, mode }: { p: PhaseZones; mode: Mode }) {
           {open ? 'Hide' : 'Show'} {p.weeks.length} week{p.weeks.length > 1 ? 's' : ''}
         </button>
       )}
-      {open && <WeekColumns weeks={p.weeks} mode={mode} />}
+      {open && <WeekColumns weeks={p.weeks} mode={mode} bands={bands} />}
     </div>
   );
 }
 
 export function Zones() {
-  const { bands, bike_bands, power_bands, phases } = DATA.zones;
+  const { bands, strava_bands, coros_start, bike_bands, power_bands, phases } = DATA.zones;
   const [mode, setMode] = useState<Mode>('run');
   if (!phases.length) return null;
   const all = parts(phases, mode);
   const share = streamShare(all);
   const noHr = sum(all.map(p => p.no_hr));
+  const current = phases.filter(p => coros_start && p.start >= coros_start);
+  const earlier = phases.filter(p => !coros_start || p.start < coros_start);
   return (
     <section className="card zones" id="zones" aria-labelledby="zones-h">
       <div className="ch">
@@ -198,20 +199,40 @@ export function Zones() {
           {share ? `${share}% from HR streams` : 'by session average HR'}
         </span>
       </div>
-      <div className={`zone-keys${mode === 'total' ? ' total' : ''}`}>
-        <Key title="Run HR zones" bands={bands} kind="z" unit="bpm" />
-        {mode === 'total' && <Key title="Ride HR zones" bands={bike_bands} kind="z" unit="bpm" />}
-        {mode === 'total' && <Key title="Power zones" bands={power_bands} kind="p" unit="W" />}
-      </div>
-      {phases.map(p => (
-        <PhaseRow key={p.phase} p={p} mode={mode} />
+      {current.length > 0 && (
+        <div className="zone-keys">
+          <Key title={`COROS running · from ${day(current[0].start, true)}`} bands={bands} kind="z" unit="bpm" />
+        </div>
+      )}
+      {mode === 'total' && (
+        <div className="zone-keys total">
+          <Key title="Ride HR zones" bands={bike_bands} kind="z" unit="bpm" />
+          <Key title="Power zones" bands={power_bands} kind="p" unit="W" />
+        </div>
+      )}
+      {current.map(p => (
+        <PhaseRow key={p.start} p={p} mode={mode} bands={bands} />
+      ))}
+      {earlier.length > 0 && (
+        <div className="zone-keys">
+          <Key
+            title={current.length ? `Strava running · before ${day(current[0].start, true)}` : 'Strava running'}
+            bands={strava_bands ?? bands}
+            kind="z"
+            unit="bpm"
+          />
+        </div>
+      )}
+      {earlier.map(p => (
+        <PhaseRow key={p.start} p={p} mode={mode} bands={strava_bands ?? bands} />
       ))}
       <details className="how">
         <summary>How it's computed</summary>
         <p>
           Activities with a fetched stream are split second by second; a run without one counts whole in the zone of its
-          average heart rate (COROS, else modelled from relative effort). Running zones are Dan's Strava zones; rides
-          use his Garmin HR and power zones, and Total adds the two sports zone by zone.
+          average heart rate (measured, else modelled from relative effort). Earlier runs keep their original Strava
+          zones. A phase that spans the change appears twice so its totals use the right limits. Total adds Garmin ride
+          time by zone number. Z6 is running only.
           {noHr
             ? ` ${hm(noHr / 60)} h without heart rate ${mode === 'total' ? '(rides without a strap still count in power) ' : ''}is left out of the HR bars.`
             : ''}

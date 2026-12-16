@@ -2205,6 +2205,7 @@ footer {
   --z3: #b9944a;
   --z4: #8a6512;
   --z5: #7c2334;
+  --z6: #451024;
   /* Power: a slate ramp into garnet, so no step reads as an HR zone. */
   --p1: #e1e4e8;
   --p2: #bfc6cf;
@@ -2221,6 +2222,7 @@ footer {
     --z3: #a7853f;
     --z4: #d8a742;
     --z5: #e899a7;
+    --z6: #ffd6df;
   }
 }
 .zones .z1 {
@@ -2237,6 +2239,9 @@ footer {
 }
 .zones .z5 {
   background: var(--z5);
+}
+.zones .z6 {
+  background: var(--z6);
 }
 .zones .p1 {
   background: var(--p1);
@@ -2281,7 +2286,7 @@ footer {
 .mode button:not(.on):hover {
   color: var(--ink);
 }
-/* one compact key panel: run HR, plus ride HR and power in Total */
+/* Keep each running key beside the phases that used it. */
 .zone-keys {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2292,7 +2297,7 @@ footer {
   background: var(--sunk);
 }
 .zone-keys.total {
-  grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 }
 .zone-keys.total .key-group + .key-group {
   border-left: 1px solid var(--line-2);
@@ -2313,8 +2318,14 @@ footer {
 }
 .key-group:only-child ul {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px 12px;
+}
+.phone .key-group:only-child ul {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 10px;
 }
 .key-group li {
   display: flex;
@@ -2340,6 +2351,7 @@ footer {
 .zones i.z3,
 .zones i.z4,
 .zones i.z5,
+.zones i.z6,
 .zones i.p1,
 .zones i.p2,
 .zones i.p3,

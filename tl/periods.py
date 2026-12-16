@@ -84,7 +84,7 @@ class Period:
         A run without one counts whole in the zone of its average HR (measured, else
         modelled), which hides hard reps inside an easy session; rides have no fallback.
         """
-        zones = config.HR_ZONES if group == config.SportGroup.RUN else config.BIKE_HR_ZONES
+        zones = config.ZONE_FILES[config.zone_file(self.start, group)]
         acts = [a for a in self.acts if a.group == group]
         out: dict[str, Any] = {
             "minutes": [0.0] * len(zones),
