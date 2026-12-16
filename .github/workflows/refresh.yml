@@ -29,15 +29,12 @@ jobs:
     if: github.ref == 'refs/heads/master' && vars.TRAINING_REFRESH_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: read
-      id-token: write
-      pages: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    environment: github-pages
+    outputs:
+      revision: ${{ steps.source.outputs.commit }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - id: source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: master
           persist-credentials: false
@@ -71,23 +68,39 @@ jobs:
           fi
           uv run tl site
           uv run python scripts/fetch_zones.py --save
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
       - working-directory: web
         run: |
           bun install --frozen-lockfile
           bun run build
-      - name: Reject a stale page if master advanced
-        run: |
-          git fetch --quiet origin master
-          test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)"
       # Only the public site is uploaded, never data/ or the token checkpoint.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
           path: web/dist
-      - id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
       - name: Remove private runner files
         if: always()
         run: |
           rm -f "$HOME/.config/tl/strava_refresh_token" "$HOME/.config/tl/state_head.json"
           rm -f data/*.csv data/strava_sync.json
+
+  # Pages can miss a just-uploaded artifact. Retry this job without rotating the token again.
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Reject a stale page if master advanced
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.refresh.outputs.revision }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
+          test "$REVISION" = "$head"
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
