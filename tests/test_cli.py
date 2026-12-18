@@ -65,10 +65,19 @@ def test_refresh_appends_uploaded_activities_once(
         activity(7, -1, 18),  # future-dated activities are not eligible
     ]
     activities[3]["name"] = "Easy + 8×10″ uphill sprints"
+    activities[2].update(total_elevation_gain=0, trainer=True)
+    activities[4].update(total_elevation_gain=0, trainer=True)
+    lap_requests = []
 
     def request(url: str, token: str | None = None, data: dict | None = None) -> Any:  # noqa: ANN401, ARG001
         if url.endswith("/oauth/token"):
             return {"access_token": "access", "refresh_token": "rotated"}
+        if url.endswith("/laps"):
+            ident = int(url.split("/")[-2])
+            lap_requests.append(ident)
+            if ident == 3:
+                return [{"total_elevation_gain": 122.5}, {"total_elevation_gain": 300.5}]
+            return [{"total_elevation_gain": 80}, {"total_elevation_gain": None}]
         if "/streams?" in url:
             ident = int(url.split("/activities/")[1].split("/", maxsplit=1)[0])
             minutes = next(a["moving_time"] for a in activities if a["id"] == ident)
@@ -104,6 +113,8 @@ def test_refresh_appends_uploaded_activities_once(
     assert snapshot.decode().startswith(original)
     dataset = fetch_zones.data.Dataset.load()
     assert sorted(a.mins for a in dataset.activities) == [17, 22, 29, 37, 42, 51, 64]
+    assert sorted(lap_requests) == [3, 6]
+    assert {a.mins: a.vert for a in dataset.activities if a.mins in (37, 29)} == {37: 423, 29: 0}
     assert [(a.date, a.group) for a in dataset.activities if a.mins == 17] == [(today, "gym")]
     for a in dataset.activities:
         if a.date != seed and a.is_run:
@@ -317,10 +328,14 @@ def test_treadmill_elevation_replaces_ascent_without_losing_titles(
     monkeypatch.setattr(config, "TODAY", dt.date(2026, 9, 6))
     monkeypatch.delenv("TRAINING_STATE_KEY", raising=False)
 
+    assert site()["diary"][0]["days"][4]["acts"][0]["vert"] == 0
+    (tmp_path / "strava_laps.csv").write_text(
+        "date,id,vert\n2026-09-04,123,810\n2026-09-04,124,456\n"
+    )
     initial = site()
-    assert initial["diary"][0]["days"][4]["acts"][0]["vert"] == 950
-    assert (initial["weeks"][0]["vert"], initial["weeks"][0]["density"]) == (1100, 550)
-    assert initial["months"][0]["run_vert"] == 1100
+    assert initial["diary"][0]["days"][4]["acts"][0]["vert"] == 810
+    assert (initial["weeks"][0]["vert"], initial["weeks"][0]["density"]) == (960, 480)
+    assert initial["months"][0]["run_vert"] == 960
     for elevation in ("700", "618", "618"):
         monkeypatch.setattr(
             fetch_zones.sys,

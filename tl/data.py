@@ -4,7 +4,6 @@ import csv
 import datetime as dt
 import itertools
 import math
-import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import Self
@@ -66,30 +65,30 @@ def read_rows(name: str) -> Iterator[tuple[dt.date, dict[str, str]]]:
 type _ZoneRow = tuple[float, list[float] | None, list[float] | None]
 
 
-def _attach_titles(acts: list[Activity]) -> None:
-    """Match imported titles exactly; ambiguous or edited measurements stay unnamed."""
+def _attach_strava(acts: list[Activity]) -> None:
+    """Only a unique match on the original measurements identifies the Strava activity."""
     matches = defaultdict(list)
     for a in acts:
         matches[(a.date, a.sport, a.km, a.mins, a.vert)].append(a)
     latest = {r["id"]: (d, r) for d, r in read_rows("strava_titles.csv")}
+    ascent = {r["id"]: float(r["vert"]) for _, r in read_rows("strava_laps.csv") if r["vert"]}
     titles = defaultdict(list)
     for d, r in latest.values():
         key = (d, r["sport"], float(r["km"]), float(r["min"]), float(r["vert"]))
-        titles[key].append(r["name"])
-    for key, names in titles.items():
-        if len(names) == 1 and len(matches[key]) == 1:
-            matches[key][0].name = names[0] or None
+        titles[key].append(r)
+    for key, rows in titles.items():
+        if len(rows) == 1 and len(matches[key]) == 1:
+            a = matches[key][0]
+            a.name = rows[0]["name"] or None
+            if a.is_run and not a.vert:
+                a.vert = ascent.get(rows[0]["id"], 0.0)
 
 
 def _attach_elevation(acts: list[Activity]) -> None:
-    """A treadmill title can fill missing climb. Manual corrections always win."""
+    """Manual corrections override both the activity summary and the lap total."""
     matches = defaultdict(list)
     for a in acts:
         matches[(a.date, a.sport, a.km, a.mins)].append(a)
-        if a.is_run and not a.vert and a.name:
-            climbs = re.findall(r"(?<!\S)([0-9]+)\s*m\s*[⬆↑]", a.name)
-            if len(climbs) == 1:
-                a.vert = float(climbs[0])
     for d, r in read_rows("elevation.csv"):
         key = (d, r["sport"], float(r["km"]), float(r["min"]))
         candidates = matches[key]
@@ -221,7 +220,7 @@ class Dataset:
             for a, (_, v) in _pair(day, hr.get(d, []), lambda a, r: abs(a.mins - r[0])):
                 a.hr = v
         _attach_streams(acts)
-        _attach_titles(acts)
+        _attach_strava(acts)
         _attach_elevation(acts)
 
         for d, items in notes.items():
