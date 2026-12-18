@@ -353,23 +353,44 @@ def _append(name: str, header: list[str], rows: list[list]) -> None:
         writer.writerows(rows)
 
 
-def _lap_ascent(token: str, acts: list[dict[str, Any]]) -> None:
-    """Check zero-gain runs once, including earlier imports in the refresh overlap."""
-    checked = {r["id"] for _, r in data.read_rows("strava_laps.csv")}
+def _recorded_ascent(token: str, ident: int) -> float | None:
+    url = f"{API}/activities/{ident}"
+    detail = _call(url, token)
+    total = detail.get("total_elevation_gain")
+    if total and math.isfinite(total) and total > 0:
+        return total
+    laps = detail.get("laps") or _call(f"{url}/laps", token)
+    gains = [lap.get("total_elevation_gain") for lap in laps]
+    # A partial sum would look like a recorded total. Leave missing data blank.
+    if gains and all(g is not None and math.isfinite(g) and g >= 0 for g in gains):
+        return sum(gains)
+    return None
+
+
+def _refresh_ascent(token: str, acts: list[dict[str, Any]]) -> None:
+    """Retry unresolved runs only while they are in the refresh overlap."""
+    cached = {
+        r["id"]: float(r["vert"]) if r["vert"] else None
+        for _, r in data.read_rows("strava_laps.csv")
+    }
     rows = []
+    checked = 0
     for a in acts:
         if a["sport_type"] not in RUNS or a["total_elevation_gain"] or a.get("manual"):
             continue
-        if str(a["id"]) in checked:
+        ident = str(a["id"])
+        if cached.get(ident):
             continue
-        laps = _call(f"{API}/activities/{a['id']}/laps", token)
-        gains = [lap.get("total_elevation_gain") for lap in laps]
-        # A partial sum would look like a recorded total. Leave missing data blank.
-        complete = gains and all(g is not None and math.isfinite(g) and g >= 0 for g in gains)
-        rows.append([a["start_date_local"][:10], a["id"], sum(gains) if complete else ""])
+        checked += 1
+        total = _recorded_ascent(token, a["id"])
+        if ident not in cached or total != cached[ident]:
+            rows.append([a["start_date_local"][:10], ident, total])
     if rows:
         _append("strava_laps.csv", ["date", "id", "vert"], rows)
-        print(f"Strava laps: {sum(bool(r[2]) for r in rows)} of {len(rows)} runs with ascent")
+    if checked:
+        print(
+            f"Strava detail and laps: {sum(bool(r[2]) for r in rows)} of {checked} runs with ascent"
+        )
 
 
 def _refresh() -> None:
@@ -430,7 +451,7 @@ def _refresh() -> None:
             titles.append(title)
     # Fetch all streams before appending activities; CI persists the directory only on success.
     _zones(token, [a for a in acts if a["start_date_local"][:10] >= plan.PLAN_START.isoformat()])
-    _lap_ascent(token, acts)
+    _refresh_ascent(token, acts)
     _append("activities.csv", ["date", "sport", "km", "min", "vert"], rows)
     _append("hr.csv", ["date", "min", "hr"], hr)
     _append("strava_titles.csv", title_header, titles)

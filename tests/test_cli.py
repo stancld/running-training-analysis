@@ -67,17 +67,24 @@ def test_refresh_appends_uploaded_activities_once(
     activities[3]["name"] = "Easy + 8×10″ uphill sprints"
     activities[2].update(total_elevation_gain=0, trainer=True)
     activities[4].update(total_elevation_gain=0, trainer=True)
-    lap_requests = []
+    detail_requests = []
+    details = {
+        3: {
+            "total_elevation_gain": 0,
+            "laps": [{"total_elevation_gain": 122.5}, {"total_elevation_gain": 300.5}],
+        },
+        6: {"total_elevation_gain": 0},
+    }
 
     def request(url: str, token: str | None = None, data: dict | None = None) -> Any:  # noqa: ANN401, ARG001
         if url.endswith("/oauth/token"):
             return {"access_token": "access", "refresh_token": "rotated"}
         if url.endswith("/laps"):
-            ident = int(url.split("/")[-2])
-            lap_requests.append(ident)
-            if ident == 3:
-                return [{"total_elevation_gain": 122.5}, {"total_elevation_gain": 300.5}]
             return [{"total_elevation_gain": 80}, {"total_elevation_gain": None}]
+        if "/activities/" in url and "/streams?" not in url:
+            ident = int(url.rsplit("/", maxsplit=1)[-1])
+            detail_requests.append(ident)
+            return details[ident]
         if "/streams?" in url:
             ident = int(url.split("/activities/")[1].split("/", maxsplit=1)[0])
             minutes = next(a["moving_time"] for a in activities if a["id"] == ident)
@@ -106,14 +113,16 @@ def test_refresh_appends_uploaded_activities_once(
     assert fetch_zones.main() == 0
     snapshot = (tmp_path / "activities.csv").read_bytes()
     titles = (tmp_path / "strava_titles.csv").read_bytes()
+    laps = (tmp_path / "strava_laps.csv").read_bytes()
     assert fetch_zones.main() == 0
+    assert (tmp_path / "strava_laps.csv").read_bytes() == laps
     assert (tmp_path / "activities.csv").read_bytes() == snapshot
     assert (tmp_path / "strava_titles.csv").read_bytes() == titles
     assert (tmp_path / "notes.csv").read_text() == manual
     assert snapshot.decode().startswith(original)
     dataset = fetch_zones.data.Dataset.load()
     assert sorted(a.mins for a in dataset.activities) == [17, 22, 29, 37, 42, 51, 64]
-    assert sorted(lap_requests) == [3, 6]
+    assert sorted(detail_requests) == [3, 6, 6, 6]
     assert {a.mins: a.vert for a in dataset.activities if a.mins in (37, 29)} == {37: 423, 29: 0}
     assert [(a.date, a.group) for a in dataset.activities if a.mins == 17] == [(today, "gym")]
     for a in dataset.activities:
@@ -146,6 +155,17 @@ def test_refresh_appends_uploaded_activities_once(
     assert "Private description" not in titles.decode()
     assert (tmp_path / "token").read_text() == "rotated"
     assert (tmp_path / "token").stat().st_mode & 0o777 == 0o600
+
+    # Strava may correct a zero after import, in the summary or only in the detail.
+    activities[2]["total_elevation_gain"] = 456
+    details[6]["total_elevation_gain"] = 237
+    assert fetch_zones.main() == 0
+    assert (tmp_path / "activities.csv").read_bytes() == snapshot
+    runs = fetch_zones.data.Dataset.load().activities
+    assert [(a.name, a.vert) for a in runs if a.mins in (37, 29)] == [
+        ("Reviewed run", 456),
+        ("Session 6", 237),
+    ]
 
 
 def test_refresh_stops_when_rotated_token_cannot_be_checkpointed(

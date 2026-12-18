@@ -70,18 +70,25 @@ def _attach_strava(acts: list[Activity]) -> None:
     matches = defaultdict(list)
     for a in acts:
         matches[(a.date, a.sport, a.km, a.mins, a.vert)].append(a)
-    latest = {r["id"]: (d, r) for d, r in read_rows("strava_titles.csv")}
+    # The first row matches the immutable import even after Strava edits the gain.
+    original = {}
+    latest = {}
+    for d, r in read_rows("strava_titles.csv"):
+        original.setdefault(
+            r["id"], (d, r["sport"], float(r["km"]), float(r["min"]), float(r["vert"]))
+        )
+        latest[r["id"]] = r
     ascent = {r["id"]: float(r["vert"]) for _, r in read_rows("strava_laps.csv") if r["vert"]}
     titles = defaultdict(list)
-    for d, r in latest.values():
-        key = (d, r["sport"], float(r["km"]), float(r["min"]), float(r["vert"]))
-        titles[key].append(r)
+    for ident, key in original.items():
+        titles[key].append(latest[ident])
     for key, rows in titles.items():
         if len(rows) == 1 and len(matches[key]) == 1:
             a = matches[key][0]
-            a.name = rows[0]["name"] or None
-            if a.is_run and not a.vert:
-                a.vert = ascent.get(rows[0]["id"], 0.0)
+            row = rows[0]
+            a.name = row["name"] or None
+            if a.is_run:
+                a.vert = float(row["vert"]) or ascent.get(row["id"], 0.0)
 
 
 def _attach_elevation(acts: list[Activity]) -> None:

@@ -161,28 +161,30 @@ Setup:
 
 `uv run python scripts/fetch_zones.py --refresh` appends activities (distance,
 moving minutes, climb, race sport marker), measured run HR, Strava activity titles
-and plan-period zone streams. Titles appear on the public diary; descriptions are
-not fetched or published. The first run starts **after the seed's last complete day**.
+and plan-period zone streams. Titles appear on the public diary; descriptions from
+activity details are never saved or published. The first run starts **after the seed's last complete day**.
 Subsequent runs re-query a seven-day overlap by Strava ID; IDs and the scan watermark
 live in private `data/strava_sync.json`. Uploaded activities dated today are included
 too; future local dates are excluded. The ID ledger prevents duplicates when
 another workout is uploaded later the same day. A refresh is a snapshot of what
 is already uploaded, not a live workout feed.
-Delayed uploads older than that overlap, edits/deletions on Strava, COROS-only
-activities and historical omissions require a deliberate manual cache update.
-Title imports and edits within the overlap are appended to private
-`data/strava_titles.csv`, keyed by Strava ID. The latest title matches the cached
-session by date, sport, distance, moving time and climb; ambiguous matches stay
+Delayed uploads older than that overlap, deletions, other measurement changes,
+COROS-only activities and historical omissions require a manual cache update.
+Title and running ascent edits within the overlap are appended to private
+`data/strava_titles.csv`, keyed by Strava ID. The first row identifies the cached
+session by date, sport, distance, moving time and climb. The latest row supplies
+the title and running ascent. Ambiguous matches stay
 unnamed rather than labelling the wrong session. Nonempty manual names in
 `notes.csv` take precedence; manual notes are preserved. No existing rows are
 rewritten. Labels, feel, notes and relative effort remain manual; titles are
 displayed as written, not interpreted as workout labels. New activities without RE
 use the existing load fallback, rather than inventing effort or workout labels.
 
-When a recorded run reports zero climb, the refresh checks Strava's lap data
-once per activity ID, including runs in the seven-day overlap. It caches only
-the date, ID and summed ascent in private `data/strava_laps.csv`. Missing or
-incomplete lap gains leave the total blank. Titles never supply measurements.
+When a recorded run reports zero climb, the refresh checks Strava's activity
+detail for a positive total, then sums lap gains only if every lap has one.
+It caches only the date, ID and result in private `data/strava_laps.csv`.
+Zero or missing results are retried within the seven-day overlap. Titles never
+supply measurements.
 
 If Strava omits treadmill climb, use the recorded COROS total. Run the refresh workflow
 with `elevation_date`, the exact `elevation_name` and `elevation_metres` (the total
