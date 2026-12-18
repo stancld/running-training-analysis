@@ -58,6 +58,23 @@ test('laptop: diary weeks expand into sessions with ratios and durations', async
   expect(errors).toEqual([]);
 });
 
+test('laptop: a distant target brings its editor below the jump bar', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const errors = await open(page);
+  const expand = page.locator('.overview .more-weeks');
+  test.skip(!(await expand.count()), 'Four or fewer written targets remain');
+  await expand.click();
+  const last = page.locator('.target').last();
+  await last.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await last.click();
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  const input = page.getByLabel('Run hours', { exact: true });
+  await expect(input).toBeInViewport({ ratio: 1 });
+  const bottom = await page.locator('.jump').evaluate(el => el.getBoundingClientRect().bottom);
+  expect(await input.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(bottom);
+  expect(errors).toEqual([]);
+});
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -72,8 +89,16 @@ test.describe('phone', () => {
     await target.tap();
     const check = page.locator('#scenario');
     const hours = check.getByLabel('Run hours');
-    const reps = check.getByRole('button', { name: 'Flat reps' });
+    const reps = check.getByRole('button', { name: 'Intervals / reps' });
     const finish = check.getByLabel(/finish h/);
+    await finish.fill('5.76');
+    await hours.fill('7.20');
+    await expect(check.locator('li.ok').filter({ hasText: 'R1' })).toContainText('limit 7:12');
+    await hours.fill('7.201');
+    await expect(check.locator('li.flag').first()).toContainText('R1');
+    await hours.fill('8.13');
+    await check.getByLabel('Climb m').fill('2439');
+    await expect(check.locator('li.ok').filter({ hasText: 'R3' })).toContainText('300 m/h');
     await finish.fill('6.4');
     await hours.fill('8');
     await check.getByLabel('Run km').fill('100');
@@ -81,9 +106,20 @@ test.describe('phone', () => {
     await check.getByRole('button', { name: /Z4/ }).tap();
     await expect(check.locator('li.ok')).toHaveText([/R1.*1.25×/, /R3.*300 m\/h/, /R6.*100 of 100/]);
     await expect(check.locator('li.open')).toContainText('R4');
+    await check.getByRole('button', { name: 'Flat T' }).tap();
+    await expect(check.locator('li.watch')).toContainText('Threshold');
     await reps.tap();
+    await expect(check.locator('li.open')).toContainText('R4');
+    await check.getByLabel('Session km').fill('12');
+    await check.getByLabel('Session climb m').fill('240');
+    await expect(check.locator('li.ok').filter({ hasText: 'R4' })).toContainText('20 m/km');
+    await check.getByLabel('Session climb m').fill('239');
     await hours.fill('8.1');
     await check.getByLabel('Run km').fill('101');
+    await page.locator('.tabbar').getByText('Diary').tap();
+    await expect(check).toBeHidden();
+    await page.goBack();
+    await expect(finish).toHaveValue('6.4');
     // Three empty weeks then an assumed 6.4 h give a 1.6 h baseline, not a four-week mean including 8.1 h.
     await expect(check.locator('li.flag')).toHaveText([
       /R1.*6 min over.*limit 8:00/,

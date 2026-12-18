@@ -43,6 +43,8 @@ export type DiaryWeek = {
   run_days: number;
   rest_days: number;
   longest: number;
+  back_to_back?: [number, number] | null;
+  flat_hard?: string[];
   wow: number | null;
   acwr: number | null;
   feel: number | null;
@@ -179,7 +181,14 @@ export type Payload = {
     power_bands: ZoneBand[];
     phases: PhaseZones[];
   };
-  guardrails: { wow: number; acwr: number; vert_floor: number; big_week_h: number; km: number };
+  guardrails: {
+    wow: number;
+    acwr: number;
+    vert_floor: number;
+    big_week_h: number;
+    uphill_m_per_km?: number;
+    km: number;
+  };
 };
 
 export const DATA = raw as unknown as Payload;

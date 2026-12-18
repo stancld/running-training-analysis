@@ -563,6 +563,34 @@ def test_slapy_race_week_is_separate_from_recovery(
     assert (p["plan"][13]["phase"], p["plan"][13]["start"]) == ("P3", "2026-11-30")
 
 
+def test_planner_uses_unrounded_runs_even_before_the_week_closes(
+    tmp_path: Path, site: Callable[[], dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "activities.csv").write_text(
+        "date,sport,km,min,vert\n"
+        "2026-12-07,Run,12,89.6,240\n"
+        "2026-12-08,Run,16,92,0\n"
+        "2026-12-14,Run,12,60,239\n"
+        "2026-12-14,Run,6,30,100\n"
+        "2026-12-15,Run,16,92,500\n"
+        "2026-12-17,Run,66.04,300,1800\n"
+    )
+    (tmp_path / "labels.csv").write_text(
+        "date,type,feel\n2026-12-07,R,\n2026-12-08,T,\n2026-12-14,I,\n"
+    )
+    monkeypatch.setattr(config, "TODAY", dt.date(2026, 12, 18))
+    p = site()
+    last, current = p["diary"][-2:]
+    assert last["back_to_back"] is None
+    assert last["flat_hard"] == []
+    assert current["back_to_back"] == [90, 92]
+    assert current["flat_hard"] == ["I"]
+    assert current["flags"] == []
+    assert p["weeks"][-1]["km"] == 100.04
+    monkeypatch.setattr(config, "TODAY", dt.date(2026, 12, 21))
+    assert {"R4", "R6"} <= set(site()["weeks"][-2]["flags"])
+
+
 def test_guardrails_fire_past_the_limit_not_at_it(
     tmp_path: Path, site: Callable[[], dict[str, Any]]
 ) -> None:
@@ -580,6 +608,9 @@ def test_guardrails_fire_past_the_limit_not_at_it(
         "2026-07-11,Run,100.0,540,3000\n"
         "2026-07-18,Run,101.0,702,3600\n"
         "2026-08-22,Run,40.0,240,1000\n"
+        # At 8.13 h, 2439 m is exactly 300 m/h. One metre less flags R3.
+        "2026-08-29,Run,80,487.8,2439\n"
+        "2026-09-05,Run,80,487.8,2438\n"
     )
     weeks = site()["weeks"]
     assert {w["start"]: w["acwr"] for w in weeks}["2026-06-29"] == 1.44  # coupled, it read 1.27
@@ -588,6 +619,8 @@ def test_guardrails_fire_past_the_limit_not_at_it(
         "2026-07-06": ["R2"],
         "2026-07-13": ["R1", "R2", "R6"],
         "2026-08-17": ["R2"],
+        "2026-08-24": ["R1", "R2"],
+        "2026-08-31": ["R2", "R3"],
     }
 
 

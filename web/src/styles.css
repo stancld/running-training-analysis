@@ -736,9 +736,11 @@ svg text {
 .planner .caption {
   margin-top: 6px;
 }
+.phone #scenario {
+  scroll-margin-top: 8px;
+}
 #scenario {
   font-size: 14px;
-  scroll-margin-top: 8px;
 }
 #scenario .ch {
   align-items: center;
@@ -758,6 +760,9 @@ svg text {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 12px;
+}
+.session-climb {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .effort {
   display: flex;

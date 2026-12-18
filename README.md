@@ -59,9 +59,12 @@ that the laptop's jump bar uses.
 On **Plan**, select a written target and try full-week totals. R1 and R2 use
 rounded hours from completed weeks, an editable finish estimate for the current
 week and targets for intervening weeks. The double-long shortcut adds both
-durations to logged time only when selected. R4 checks the proposed format;
-Z3 or Z4 alone cannot establish a flat interval session. Changing weeks or
-reloading discards the projection. It never edits the diary or the plan.
+durations to logged time only when selected. R4 flags intervals and repetitions
+below 20 m of climb per session km, including any already logged this week.
+Enter the whole session's distance and climb within the weekly totals. Flat
+threshold (T) has separate phase limits. Z3 or Z4 alone leaves R4 open.
+Switching phone tabs keeps the draft in memory. Reset, changing weeks or
+reloading discards it. It never edits the diary or the plan.
 
 **Refresh via GitHub** opens the private data refresh workflow in a new tab.
 Sign in with write access, choose **Run workflow** on `master` and leave all

@@ -25,17 +25,18 @@ const G = DATA.guardrails;
 const targets = curIdx < 0 ? [] : P.slice(curIdx).filter(p => p.committed);
 const now = targets[0];
 const logged = actual[now?.start];
+const loggedKm = clean(logged?.km ?? 0);
+const displayKm = loggedKm > G.km ? loggedKm : +loggedKm.toFixed(1);
 const recent = DATA.diary.filter(w => w.start <= now?.start).slice(-4);
 const zoneWeeks = DATA.zones.phases.flatMap(p => p.weeks);
 const coros = (start: string) => DATA.zones.coros_start && start >= DATA.zones.coros_start;
 
 function runContext(w: DiaryWeek) {
   const z = zoneWeeks.find(x => x.start === w.start)?.run;
-  const days = w.days.map(d => d.acts.reduce((s, a) => s + (a.group === 'run' ? a.mins : 0), 0));
-  const pair = days.findIndex((m, i) => m >= 90 && days[i + 1] >= 90);
+  const pair = w.back_to_back;
   if (!w.run_h) return 'No running logged';
   return [
-    pair >= 0 ? `Double ${hm(days[pair] / 60)} + ${hm(days[pair + 1] / 60)}` : `Longest ${hm(w.longest / 60)}`,
+    pair ? `Double ${hm(pair[0] / 60)} + ${hm(pair[1] / 60)}` : `Longest ${hm(w.longest / 60)}`,
     z && z.stream + z.measured + z.modelled
       ? `${coros(w.start) ? 'COROS' : 'Strava'} Z3 ${z.minutes[2]}′ · Z4 ${z.minutes[3]}′`
       : 'No HR data',
@@ -97,7 +98,7 @@ export function WeekPlanner() {
             <span className="push">{day(DATA.today, true)}</span>
           </div>
           <div className="distance-stat">
-            <strong>{logged.km}</strong> / {now.km} km <span className="push">W{now.index} · so far</span>
+            <strong>{displayKm}</strong> / {now.km} km <span className="push">W{now.index} · so far</span>
           </div>
           {progress !== null && (
             <div className="distance-track">
@@ -105,7 +106,7 @@ export function WeekPlanner() {
             </div>
           )}
           <p>
-            Gap to target · {gap(now.km - logged.km, 'km')} · {gap(now.run_h - logged.run_h, 'h')}
+            Gap to target · {gap(now.km - displayKm, 'km')} · {gap(now.run_h - logged.run_h, 'h')}
             {now.vert !== null && ` · ${gap(now.vert - logged.vert, 'm')}`}
           </p>
         </header>
@@ -122,7 +123,7 @@ export function WeekPlanner() {
             <strong>
               {planWeek(w.start) ?? 'Lead-in'} · {day(w.start)}
             </strong>
-            <WeekNumbers km={w.run_km} run_h={w.run_h} vert={w.run_vert} density={w.density} />
+            <WeekNumbers km={w.current ? displayKm : w.run_km} run_h={w.run_h} vert={w.run_vert} density={w.density} />
             <small>
               <b>{w.current ? 'So far' : 'Actual'}</b> {runContext(w)}
             </small>
@@ -138,10 +139,17 @@ export function WeekPlanner() {
             aria-controls="scenario"
             onClick={() => {
               select(p);
-              if (!wide) {
-                const panel = document.getElementById('scenario');
-                panel?.focus({ preventScroll: true });
-                panel?.scrollIntoView();
+              const panel = document.getElementById('scenario');
+              if (!panel) return;
+              const top = panel.getBoundingClientRect().top;
+              const fields = panel.querySelector('.volumes');
+              if (
+                !wide ||
+                top < parseFloat(getComputedStyle(panel).scrollMarginTop) ||
+                (fields && fields.getBoundingClientRect().bottom > innerHeight)
+              ) {
+                panel.focus({ preventScroll: true });
+                panel.scrollIntoView();
               }
             }}
           >
@@ -173,6 +181,11 @@ export function WeekPlanner() {
 
 type Check = [string, Status, string];
 
+// Drop binary arithmetic noise before testing a cap or flooring whole minutes/metres.
+function clean(value: number) {
+  return Number(value.toPrecision(14));
+}
+
 // Like Week.flags in tl/periods.py, short weeks are exempt even when the raw ratio is high.
 function loadCheck(code: string, h: number, base: number | undefined, limit: number): Check {
   if (base === undefined) return [code, 'open', 'No prior weeks'];
@@ -180,12 +193,12 @@ function loadCheck(code: string, h: number, base: number | undefined, limit: num
     if (code === 'R1') return [code, 'open', 'No running last week · ratio undefined'];
     return [code, h > 3 ? 'flag' : 'ok', 'No prior running · flags above 3 h'];
   }
-  const cap = Math.max(3, base * limit);
+  const cap = Math.max(3, clean(base * limit));
   const over = h > cap;
   const minutes = Math.round((h - cap) * 60);
   const margin = over ? `${minutes || '<1'} min over · ` : '';
   // A rounded-up minute would put someone following the displayed limit over it.
-  const rule = h <= 3 ? 'exempt at ≤3 h' : `${margin}limit ${hm(Math.floor(cap * 60) / 60)}`;
+  const rule = h <= 3 ? 'exempt at ≤3 h' : `${margin}limit ${hm(Math.floor(clean(cap * 60)) / 60)}`;
   return [code, over ? 'flag' : 'ok', `${(h / base).toFixed(2)}× vs ${limit}× · ${rule}`];
 }
 
@@ -198,13 +211,17 @@ function loadChecks(h: number, hours: number[]) {
 }
 
 function climbCheck(h: number, climb: number | null): Check {
-  const floor = G.vert_floor * h;
+  const floor = clean(G.vert_floor * h);
   const big = h > G.big_week_h;
   const rule = big ? `minimum ${n(floor)} m` : `${G.vert_floor} m/h required only over ${G.big_week_h} h`;
   if (climb === null) return ['R3', 'open', `Unknown climb · ${rule}`];
   const short = climb < floor;
-  const deficit = short && big ? ` · ${n(floor - climb)} m short` : '';
-  return ['R3', short ? (big ? 'flag' : 'watch') : 'ok', `${Math.floor(climb / h)} m/h · ${rule}${deficit}`];
+  const deficit = short && big ? ` · ${margin(floor - climb)} m short` : '';
+  return ['R3', short ? (big ? 'flag' : 'watch') : 'ok', `${Math.floor(clean(climb / h))} m/h · ${rule}${deficit}`];
+}
+
+function margin(delta: number) {
+  return delta < 0.001 ? '<0.001' : n(delta);
 }
 
 // Only the explicit h:mm+h:mm template gives two durations. An open weekend has no implied load.
@@ -215,29 +232,49 @@ function doubleFinish() {
   return +(logged.run_h + h1 + h2 + (m1 + m2) / 60).toFixed(2);
 }
 
-const formats = ['Flat steady', 'Flat reps', 'Uphill reps'] as const;
+const formats = ['Flat steady', 'Flat T', 'Intervals / reps'] as const;
 type Format = (typeof formats)[number] | 'open';
-const sessionCheck: Record<Format, Check> = {
-  open: ['R4', 'open', 'Zone alone can’t tell if a session is flat intervals or reps.'],
-  'Flat steady': [
+const uphill = G.uphill_m_per_km ?? 20;
+const firstFlatT = P.filter(p => p.phase === 'P3')[4];
+
+function sessionCheck(
+  draft: { format: Format; sessionKm: string; sessionM: string },
+  availableKm: number,
+  availableM: number | null,
+  alreadyFlat: boolean,
+): Check {
+  if (alreadyFlat) return ['R4', 'flag', 'Flat intervals or reps already logged this week.'];
+  if (draft.format === 'open') return ['R4', 'open', 'Zone alone can’t identify flat intervals or reps.'];
+  if (draft.format === 'Flat steady')
+    return ['R4', 'watch', 'Continuous work is outside R4. Watch calf and shin load.'];
+  if (draft.format === 'Flat T')
+    return ['R4', 'watch', 'Threshold (T) is outside the I/R ban, even in sets. Check phase limits.'];
+  const km = Number(draft.sessionKm),
+    m = Number(draft.sessionM);
+  if (km <= 0 || !draft.sessionM || m < 0)
+    return ['R4', 'open', `Enter session distance and climb. Below ${uphill} m/km counts as flat.`];
+  if (km > availableKm || (availableM !== null && m > availableM))
+    return ['R4', 'open', 'Session exceeds the distance or climb left in this projection.'];
+  const flat = m < clean(km * uphill);
+  return [
     'R4',
-    'watch',
-    'Continuous work falls outside the I/R ban. Flat intensity still loads the calves and shins.',
-  ],
-  'Flat reps': ['R4', 'flag', 'Flat intervals or reps are banned, even with enough weekly climb.'],
-  'Uphill reps': ['R4', 'ok', 'Uphill reps fall outside the ban if the session averages ≥20 m/km.'],
-};
+    flat ? 'flag' : 'ok',
+    `${flat ? 'Flat' : 'Uphill'} I/R · ${m} m over ${km} km ${flat ? '<' : '≥'} ${uphill} m/km.`,
+  ];
+}
 
 function Scenario({ week }: { week: PlanWeek }) {
   const isNow = week === now;
   const usesFinish = !isNow && week.index - now.index <= 4;
   const both = isNow || week === targets[1] ? doubleFinish() : null;
   const initial = {
-    km: String(Math.max(week.km, isNow ? logged.km : 0)),
+    km: String(Math.max(week.km, isNow ? loggedKm : 0)),
     hours: String(Math.max(week.run_h, isNow ? logged.run_h : 0)),
     climb: week.vert === null ? '' : String(Math.max(week.vert, isNow ? logged.vert : 0)),
     finish: String(Math.max(now.run_h, logged.run_h)),
     format: 'open' as Format,
+    sessionKm: '',
+    sessionM: '',
     zone: '',
   };
   const [draft, set] = useState(initial);
@@ -246,7 +283,7 @@ function Scenario({ week }: { week: PlanWeek }) {
     finish = Number(draft.finish);
   const climb = draft.climb === '' ? null : Number(draft.climb);
   const bands = coros(week.start) ? DATA.zones.bands : (DATA.zones.strava_bands ?? DATA.zones.bands);
-  const field = (key: 'km' | 'hours' | 'climb' | 'finish', label: string) => (
+  const field = (key: 'km' | 'hours' | 'climb' | 'finish' | 'sessionKm' | 'sessionM', label: string) => (
     <label>
       {label}
       <input
@@ -269,7 +306,7 @@ function Scenario({ week }: { week: PlanWeek }) {
     (usesFinish && (!draft.finish || finish < 0));
   const below =
     (usesFinish && finish < logged.run_h) ||
-    (isNow && (h < logged.run_h || km < logged.km || (climb !== null && climb < logged.vert)));
+    (isNow && (h < logged.run_h || km < loggedKm || (climb !== null && climb < logged.vert)));
   // Never use a partly logged week as a completed baseline, even on a Sunday morning.
   const prior = [...completed, ...targets.filter(p => p.start < week.start)].slice(-4);
   const hours = prior.map(w => (w === now ? finish : w.run_h));
@@ -284,8 +321,13 @@ function Scenario({ week }: { week: PlanWeek }) {
   const checks: Check[] = [
     ...load,
     climbCheck(h, climb),
-    sessionCheck[draft.format],
-    ['R6', km > G.km ? 'flag' : 'ok', `${km} of ${G.km} km${km > G.km ? ` · ${n(km - G.km)} km over` : ''}`],
+    sessionCheck(
+      draft,
+      clean(km - (isNow ? loggedKm : 0)),
+      climb === null ? null : clean(climb - (isNow ? logged.vert : 0)),
+      isNow && !!recent.at(-1)?.flat_hard?.length,
+    ),
+    ['R6', km > G.km ? 'flag' : 'ok', `${km} of ${G.km} km${km > G.km ? ` · ${margin(km - G.km)} km over` : ''}`],
   ];
   return (
     <>
@@ -305,7 +347,7 @@ function Scenario({ week }: { week: PlanWeek }) {
       <p className="intro">Full-week totals · no changes to the plan</p>
       {isNow && (
         <p className="caption">
-          So far: {logged.km} km · {logged.run_h} h · {n(logged.vert)} m
+          So far: {loggedKm} km · {logged.run_h} h · {n(logged.vert)} m
         </p>
       )}
       <div className="volumes">
@@ -337,6 +379,21 @@ function Scenario({ week }: { week: PlanWeek }) {
           </button>
         ))}
       </fieldset>
+      {draft.format === 'Intervals / reps' && (
+        <div className="volumes session-climb">
+          {field('sessionKm', 'Session km')}
+          {field('sessionM', 'Session climb m')}
+        </div>
+      )}
+      {week.phase === 'P3' && draft.format === 'Flat T' && (
+        <p className="problem">
+          P3: no flat T before W{firstFlatT.index}. Skip it during an R1/R2 breach and the week after. Limit T to 20 min
+          in place of hills, at most every other week.
+        </p>
+      )}
+      {week.phase === 'P3' && draft.format === 'Intervals / reps' && (
+        <p className="problem">P3 excludes I/R even when the climb meets R4.</p>
+      )}
       {usesFinish && (
         <div className="assumption">
           {field('finish', `W${now.index} finish h`)}
@@ -424,7 +481,7 @@ function detail(i: number) {
     return [
       head,
       `Plan ${p.run_h.toFixed(1)} h run${p.bike_h ? ` · ${p.bike_h.toFixed(1)} h bike` : ''}${p.gym_h ? ` · ${p.gym_h} h gym` : ''} · ${p.km} km · ${p.vert === null ? 'no vert target' : `${n(p.vert)} m`}`,
-      a ? `Ran ${a.run_h.toFixed(1)} h · ${a.km} km · ${n(a.vert)} m · ${a.density} m/h` : 'Not run yet',
+      a ? `Ran ${a.run_h.toFixed(1)} h · ${+a.km.toFixed(1)} km · ${n(a.vert)} m · ${a.density} m/h` : 'Not run yet',
       p.race ?? `Weekend: ${p.weekend}`,
     ];
   }

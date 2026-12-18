@@ -155,34 +155,44 @@ class Week(Period):
         return self.run_h / self.chronic
 
     @property
-    def back_to_back(self) -> bool:
-        """Consecutive days each carrying >=90 min of running — the Chianti stimulus."""
-        long_days = sorted(
-            {a.date for a in self.runs if sum(x.mins for x in self.runs if x.date == a.date) >= 90}
+    def back_to_back(self) -> tuple[float, float] | None:
+        """First consecutive pair of 90+ minute days, before rounding individual runs."""
+        minutes: defaultdict[dt.date, float] = defaultdict(float)
+        for run in self.runs:
+            minutes[run.date] += run.mins
+        for a, b in itertools.pairwise(sorted(minutes)):
+            if (b - a).days == 1 and min(minutes[a], minutes[b]) >= 90:
+                return minutes[a], minutes[b]
+        return None
+
+    @property
+    def flat_hard(self) -> list[str]:
+        return sorted(
+            {
+                a.type
+                for a in self.runs
+                if a.type in config.BANNED_TYPES and a.vert_per_km < config.UPHILL_M_PER_KM
+            }
         )
-        return any((b - a).days == 1 for a, b in itertools.pairwise(long_days))
 
     def flags(self) -> list[tuple[str, str]]:
         """Guardrail violations, in the language of the plan's R1-R7."""
         out = []
         if self.partial:
             return out
-        if self.wow and self.wow > config.WOW_CAP and self.run_h > 3:
+        # Remove division noise at inclusive limits (2439 m / 8.13 h is exactly 300 m/h).
+        if self.wow and round(self.wow, 12) > config.WOW_CAP and self.run_h > 3:
             out.append(("R1", f"week-over-week {self.wow:.2f}x > {config.WOW_CAP}"))
         if self.chronic == 0 and self.run_h > 3:
             out.append(("R2", "first running week after 4 weeks off"))
-        elif self.acwr and self.acwr > config.ACWR_CAP and self.run_h > 3:
+        elif self.acwr and round(self.acwr, 12) > config.ACWR_CAP and self.run_h > 3:
             out.append(("R2", f"ACWR {self.acwr:.2f} > {config.ACWR_CAP}"))
-        if self.run_h > config.BIG_WEEK_H and self.density < config.VERT_FLOOR:
+        if self.run_h > config.BIG_WEEK_H and round(self.density, 12) < config.VERT_FLOOR:
             out.append(("R3", f"{self.density:.0f} m/h on a {self.run_h:.1f} h week — flat volume"))
-        # R4 bans I/R, but the ban exists to keep hard running off flat ground.
-        # An uphill rep session carries the intent, so only flat ones are flagged.
-        flat_hard = [a for a in self.runs if a.type in config.BANNED_TYPES and a.vert_per_km < 20]
-        if flat_hard:
-            kinds = sorted(config.BANNED_TYPES & {a.type for a in flat_hard})
+        if kinds := self.flat_hard:
             out.append(("R4", f"flat {'/'.join(kinds)} session this season"))
-        if self.run_km > config.KM_CEILING:
-            out.append(("R6", f"{self.run_km:.0f} km > {config.KM_CEILING:.0f} km ceiling"))
+        if round(self.run_km, 12) > config.KM_CEILING:
+            out.append(("R6", f"{self.run_km:.12g} km > {config.KM_CEILING:.0f} km ceiling"))
         if self.start.month in config.RISK_MONTHS and self.run_h > config.BIG_WEEK_H:
             out.append(("--", "big week inside the Dec-Apr injury window"))
         return out

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Activity, useEffect, useState } from 'react';
 import { DATA } from './data';
 import { Diary } from './Diary';
 import { MON, current, curIdx, day, hm, lastRace, n, phaseShort, phaseSpans, plural, useWide } from './format';
@@ -247,9 +247,11 @@ export default function App() {
             <Fitness compact />
           </>
         )}
+        <Activity mode={tab === 'plan' ? 'visible' : 'hidden'}>
+          <WeekPlanner />
+        </Activity>
         {tab === 'plan' && (
           <>
-            <WeekPlanner />
             <section className="card">
               <Track />
             </section>

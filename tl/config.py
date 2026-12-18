@@ -55,6 +55,7 @@ BIG_WEEK_H = 8.0
 KM_CEILING = 100.0  # R6 — hard weekly running-kilometre ceiling
 RISK_MONTHS = (12, 1, 2, 3, 4)  # Dec-Apr: 6 of 9 overuse onsets
 BANNED_TYPES = {"I", "R"}  # R4 — no interval/repetition work this season
+UPHILL_M_PER_KM = 20  # R4 uses the whole session, not the week's climb.
 
 # Stream caches store seconds per band, not samples. Keep the original bands for
 # runs before the Monday of the lab test. Each upper bound is inclusive.
