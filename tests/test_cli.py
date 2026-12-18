@@ -302,19 +302,30 @@ def test_treadmill_elevation_replaces_ascent_without_losing_titles(
         "2026-09-04,Run,9.8,60,0\n"
         "2026-09-04,Run,5,35,150\n"
         "2026-09-04,VirtualRide,20,40,300\n"
+        "2026-09-05,Run,6,25,0\n"
+        "2026-09-05,VirtualRide,15,30,0\n"
     )
     (tmp_path / "activities.csv").write_text(original)
+    title = "3x15’ uphill (2’ walking rest) 950m⬆️"
     (tmp_path / "strava_titles.csv").write_text(
-        "date,id,sport,km,min,vert,name\n2026-09-04,123,Run,9.8,60,0,Treadmill tempo\n"
+        "date,id,sport,km,min,vert,name\n"
+        f"2026-09-04,123,Run,9.8,60,0,{title}\n"
+        "2026-09-04,124,Run,5,35,150,Trail 200m⬆️\n"
+        "2026-09-05,125,Run,6,25,0,6×400m + 200m recovery\n"
+        "2026-09-05,126,VirtualRide,15,30,0,Ride 600m⬆️\n"
     )
     monkeypatch.setattr(config, "TODAY", dt.date(2026, 9, 6))
     monkeypatch.delenv("TRAINING_STATE_KEY", raising=False)
 
+    initial = site()
+    assert initial["diary"][0]["days"][4]["acts"][0]["vert"] == 950
+    assert (initial["weeks"][0]["vert"], initial["weeks"][0]["density"]) == (1100, 550)
+    assert initial["months"][0]["run_vert"] == 1100
     for elevation in ("700", "618", "618"):
         monkeypatch.setattr(
             fetch_zones.sys,
             "argv",
-            ["fetch_zones.py", "--set-elevation", "2026-09-04", "Treadmill tempo", elevation],
+            ["fetch_zones.py", "--set-elevation", "2026-09-04", title, elevation],
         )
         assert fetch_zones.main() == 0
     assert (tmp_path / "activities.csv").read_text() == original
@@ -322,9 +333,11 @@ def test_treadmill_elevation_replaces_ascent_without_losing_titles(
     w = p["diary"][0]
     assert (w["run_vert"], p["weeks"][0]["vert"]) == (768, 768)
     assert [(a["name"], a["vert"]) for d in w["days"] for a in d["acts"]] == [
-        ("Treadmill tempo", 618),
-        (None, 150),
+        (title, 618),
+        ("Trail 200m⬆️", 150),
         (None, 300),
+        ("6×400m + 200m recovery", 0),
+        ("Ride 600m⬆️", 0),
     ]
     # A failed lookup must not change an already confirmed correction.
     corrections = (tmp_path / "elevation.csv").read_bytes()

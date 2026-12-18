@@ -4,6 +4,7 @@ import csv
 import datetime as dt
 import itertools
 import math
+import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import Self
@@ -81,10 +82,14 @@ def _attach_titles(acts: list[Activity]) -> None:
 
 
 def _attach_elevation(acts: list[Activity]) -> None:
-    """Manual treadmill climb replaces the imported value without changing source rows."""
+    """A treadmill title can fill missing climb. Manual corrections always win."""
     matches = defaultdict(list)
     for a in acts:
         matches[(a.date, a.sport, a.km, a.mins)].append(a)
+        if a.is_run and not a.vert and a.name:
+            climbs = re.findall(r"(?<!\S)([0-9]+)\s*m\s*[⬆↑]", a.name)
+            if len(climbs) == 1:
+                a.vert = float(climbs[0])
     for d, r in read_rows("elevation.csv"):
         key = (d, r["sport"], float(r["km"]), float(r["min"]))
         candidates = matches[key]

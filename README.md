@@ -179,7 +179,11 @@ rewritten. Labels, feel, notes and relative effort remain manual; titles are
 displayed as written, not interpreted as workout labels. New activities without RE
 use the existing load fallback, rather than inventing effort or workout labels.
 
-For confirmed treadmill ascent missing from the import, run the refresh workflow
+For treadmill runs, put the total ascent in the Strava title as `950m⬆️` or
+`950 m ↑`. When Strava reports zero climb, `tl` uses a single such marker for
+the session, totals and guardrails. Plain distances and percentages don't count.
+
+For a missing or incorrect total, run the refresh workflow
 with `elevation_date`, the exact `elevation_name` and `elevation_metres` (the total
 ascent, not an increment). Leave all three blank for a normal refresh. The local
 equivalent is `uv run python scripts/fetch_zones.py --set-elevation DATE NAME METRES`
