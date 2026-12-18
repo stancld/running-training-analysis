@@ -3,7 +3,7 @@ import { DATA } from './data';
 import { Diary } from './Diary';
 import { MON, current, curIdx, day, hm, lastRace, n, phaseShort, phaseSpans, plural, useWide } from './format';
 import { Heatmap, Ledger } from './History';
-import { Goal, PlanChart } from './Plan';
+import { Goal, PlanChart, WeekPlanner } from './Plan';
 import { Fitness, Guardrails, ThisWeek } from './Week';
 import { Zones } from './Zones';
 
@@ -17,7 +17,7 @@ function Track() {
         {curIdx >= 0 ? `Week ${curIdx + 1} of ${P.length}` : `${P.length}-week plan`}
         {ph && <span className="track-phase">{` · ${ph.phase} ${phaseShort(ph.name)}`}</span>}
       </p>
-      <div className="track-row" style={{ gridTemplateColumns: `repeat(${P.length}, 1fr)` }}>
+      <div className="track-row" style={{ gridTemplateColumns: `repeat(${P.length}, minmax(0, 1fr))` }}>
         {P.map((p, i) => (
           <i
             key={p.start}
@@ -34,9 +34,7 @@ function Track() {
             title={`${s.phase} ${s.name}`}
           >
             <b>{s.phase}</b>
-            <small>
-              {P[s.a].index}–{P[s.b].index}
-            </small>
+            <small>{s.a === s.b ? P[s.a].index : `${P[s.a].index}–${P[s.b].index}`}</small>
           </span>
         ))}
       </div>
@@ -61,6 +59,14 @@ function Fresh() {
     >
       <i aria-hidden="true" />
       Updated {when}
+      <a
+        href="https://github.com/stancld/running-training-analysis/actions/workflows/refresh.yml"
+        target="_blank"
+        rel="noreferrer"
+        title="On GitHub, choose Run workflow on master. Leave corrections blank for a normal refresh."
+      >
+        Refresh via GitHub <span aria-hidden="true">↗</span>
+      </a>
     </p>
   );
 }
@@ -131,6 +137,7 @@ const HOME: Record<string, Tab> = {
   rails: 'today',
   fitness: 'today',
   plan: 'plan',
+  macrocycle: 'plan',
   quality: 'plan',
   zones: 'plan',
   diary: 'diary',
@@ -144,6 +151,7 @@ const JUMP = [
   ['rails', 'Guardrails'],
   ['fitness', 'Fitness'],
   ['plan', 'Plan'],
+  ['macrocycle', 'Macrocycle'],
   ['zones', 'HR zones'],
   ['diary', 'Diary'],
   ['months', 'Months'],
@@ -209,6 +217,7 @@ export default function App() {
           <Guardrails />
           <Fitness />
         </div>
+        <WeekPlanner />
         <div className="row r2">
           <div className="stack">
             <PlanChart />
@@ -240,6 +249,7 @@ export default function App() {
         )}
         {tab === 'plan' && (
           <>
+            <WeekPlanner />
             <section className="card">
               <Track />
             </section>

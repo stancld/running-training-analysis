@@ -102,6 +102,11 @@ export function ThisWeek({ children }: { children?: ReactNode }) {
           ))}
         </div>
       </div>
+      {curIdx >= 0 && (
+        <a className="plan-link" href="#plan">
+          Compare weeks &amp; check a change <span aria-hidden="true">→</span>
+        </a>
+      )}
       {children}
       <dl className="tw-lines">
         {p && (
@@ -225,6 +230,7 @@ function Dots({ rail, tap }: { rail: Rail; tap: boolean }) {
 }
 
 function railSummary(list: Rail[]) {
+  if (w?.partial) return 'In progress · not scored';
   const off = (s: Status) => list.filter(r => r.status === s).map(r => r.code);
   return [
     // A watch is not a breach, so it counts as within limits and is named after.
@@ -240,7 +246,7 @@ function railSummary(list: Rail[]) {
    first, then this week's value against its limit, then six weeks of dots. A watch or flag
    says why on its own line. */
 function RailRows({ tap }: { tap: boolean }) {
-  const SEVERITY = { flag: 0, watch: 1, ok: 2 };
+  const SEVERITY = { flag: 0, watch: 1, ok: 2, open: 3 };
   const list = rails().sort((a, b) => SEVERITY[a.status] - SEVERITY[b.status]);
   return (
     <ul className="rail-list">

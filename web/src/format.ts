@@ -55,6 +55,7 @@ export const raceOf = (w: DiaryWeek) =>
 /* A diary week's status and why: tl's flags, then the same watches the guardrail card and
    ledger show ('--' is tl's Dec–Apr big-week advisory), then the plan comparison. */
 export function tone(w: DiaryWeek): [Status, string] {
+  if (w.partial) return ['open', 'week in progress'];
   const codes = w.flags.map(f => f.code);
   const hard = codes.filter(c => c !== '--');
   if (hard.length) return ['flag', `guardrail flagged: ${hard.join(', ')}`];
@@ -98,18 +99,18 @@ export const GUARDRAIL: Record<string, [string, string]> = {
   ],
   R4: [
     'No flat intervals',
-    'No flat interval or repetition sessions this season, so hard running stays off flat ground. Uphill reps are fine and are not flagged.',
+    'No flat interval or repetition sessions this season. R4 checks labelled I/R sessions under 20 m of climb per km, not heart-rate zones or weekly climb.',
   ],
   R6: ['Weekly distance cap', `At most ${G.km} km of running in a week, however the hours add up.`],
 };
 
 /* One vocabulary for the card, the phone list, the dots, the diary and the ledger:
    ok, watch (worth a look, not a breach) and flag (a guardrail tl flagged). */
-export type Status = 'ok' | 'watch' | 'flag';
-export const MARK: Record<Status, string> = { ok: '✓', watch: '!', flag: '✕' };
+export type Status = 'ok' | 'watch' | 'flag' | 'open';
+export const MARK: Record<Status, string> = { ok: '✓', watch: '!', flag: '✕', open: '…' };
 // tl flags R3 only on big weeks; below the floor on a smaller running week is a watch.
 // tl scores no week still in progress, so neither does the watch.
-const PARTIAL = new Set(DATA.diary.filter(w => w.partial).map(w => w.start));
+export const PARTIAL = new Set(DATA.diary.filter(w => w.partial).map(w => w.start));
 export const r3Watch = (x: { start: string; flags: string[]; run_h: number; density: number }) =>
   !PARTIAL.has(x.start) && !x.flags.includes('R3') && x.run_h > 0 && x.density < G.vert_floor;
 export const watchNote = (x: { run_h: number }) =>
@@ -135,13 +136,24 @@ export function rails(): Rail[] {
   const hist = DATA.weeks.slice(-6);
   const past = (code: string, value: (x: LedgerWeek) => string): RailWeek[] =>
     hist.map(x => {
-      const status: Status = x.flags.includes(code) ? 'flag' : code === 'R3' && r3Watch(x) ? 'watch' : 'ok';
+      const status: Status = PARTIAL.has(x.start)
+        ? 'open'
+        : x.flags.includes(code)
+          ? 'flag'
+          : code === 'R3' && r3Watch(x)
+            ? 'watch'
+            : 'ok';
       return {
         status,
         week: [planWeek(x.start), isoWeek(x.start)].filter(Boolean).join(' · '),
         dates: span(x.start, addDays(x.start, 6)),
         value: value(x),
-        note: { ok: 'Within the guardrail', watch: watchNote(x), flag: 'Guardrail flagged' }[status],
+        note: {
+          open: 'Week in progress, not scored',
+          ok: 'Within the guardrail',
+          watch: watchNote(x),
+          flag: 'Guardrail flagged',
+        }[status],
         current: x.current,
       };
     });
@@ -157,14 +169,14 @@ export function rails(): Rail[] {
     ],
     [
       'R4',
-      flag.R4 ? 'logged' : 'clear',
+      w.partial ? 'pending' : flag.R4 ? 'logged' : 'no flag',
       'flat I/R work',
-      past('R4', x => (x.flags.includes('R4') ? 'logged' : 'clear')),
+      past('R4', x => (PARTIAL.has(x.start) ? 'pending' : x.flags.includes('R4') ? 'logged' : 'no flag')),
     ],
     ['R6', `${Math.round(w.run_km)} km`, `≤ ${G.km} km`, past('R6', x => `${Math.round(x.km)} km`)],
   ];
   return rows.map(([code, value, rule, history]) => {
-    const status: Status = flag[code] ? 'flag' : code === 'R3' && r3Watch(r3) ? 'watch' : 'ok';
+    const status: Status = w.partial ? 'open' : flag[code] ? 'flag' : code === 'R3' && r3Watch(r3) ? 'watch' : 'ok';
     return {
       code,
       name: GUARDRAIL[code][0],

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import DATA from '../src/payload.json' with { type: 'json' };
 
 /* CI builds the page from scripts/synthetic_cache.sh: a race week (31 Aug – 6 Sep 2026,
    240 min RACE_Run), a ride-only week and a 105 km week flagged R2 and R6. Nothing here
@@ -59,6 +60,49 @@ test('laptop: diary weeks expand into sessions with ratios and durations', async
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('a weekly projection keeps the partial week and targets intact', async ({ page }) => {
+    const current = DATA.weeks.find(w => w.current);
+    const i = DATA.plan.findIndex(p => p.start === current?.start);
+    test.skip(i < 0 || !DATA.plan[i + 1]?.committed, 'No next week in the written plan');
+    const errors = await open(page);
+    await page.getByRole('link', { name: /Compare weeks/ }).tap();
+    const target = page.locator('.target').nth(1);
+    const original = await target.textContent();
+    await target.tap();
+    const check = page.locator('#scenario');
+    const hours = check.getByLabel('Run hours');
+    const reps = check.getByRole('button', { name: 'Flat reps' });
+    const finish = check.getByLabel(/finish h/);
+    await finish.fill('6.4');
+    await hours.fill('8');
+    await check.getByLabel('Run km').fill('100');
+    await check.getByLabel('Climb m').fill('2400');
+    await check.getByRole('button', { name: /Z4/ }).tap();
+    await expect(check.locator('li.ok')).toHaveText([/R1.*1.25×/, /R3.*300 m\/h/, /R6.*100 of 100/]);
+    await expect(check.locator('li.open')).toContainText('R4');
+    await reps.tap();
+    await hours.fill('8.1');
+    await check.getByLabel('Run km').fill('101');
+    // Three empty weeks then an assumed 6.4 h give a 1.6 h baseline, not a four-week mean including 8.1 h.
+    await expect(check.locator('li.flag')).toHaveText([
+      /R1.*6 min over.*limit 8:00/,
+      /R2.*5.06×/,
+      /R3.*30 m short/,
+      /R4.*Flat/,
+      /R6.*1 km over/,
+    ]);
+    await check.getByRole('button', { name: 'Flat steady' }).tap();
+    await expect(check.locator('li.watch')).toContainText('R4');
+    expect(await target.textContent()).toBe(original);
+    await finish.fill('');
+    await expect(check.locator('li')).toHaveCount(0);
+    await check.getByRole('button', { name: 'Reset' }).tap();
+    await expect(hours).toHaveValue(String(DATA.plan[i + 1].run_h));
+    await expect(check.locator('[aria-pressed=true]')).toHaveCount(0);
+    await noOverflow(page);
+    expect(errors).toEqual([]);
+  });
 
   test('bottom tabs switch sections without horizontal overflow', async ({ page }) => {
     const errors = await open(page);

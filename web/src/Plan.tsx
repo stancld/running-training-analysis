@@ -1,10 +1,420 @@
 import { useEffect, useState } from 'react';
-import { DATA } from './data';
-import { curIdx, day, lastRace, n, phaseShort, phaseSpans, useRenderedWidth, useWide, weekTitle } from './format';
+import { DATA, type DiaryWeek, type PlanWeek } from './data';
+import {
+  MARK,
+  addDays,
+  curIdx,
+  day,
+  hm,
+  lastRace,
+  n,
+  phaseShort,
+  phaseSpans,
+  planWeek,
+  span,
+  useRenderedWidth,
+  useWide,
+  weekTitle,
+  type Status,
+} from './format';
 
 const P = DATA.plan,
   PROV = DATA.provisional;
 const actual = Object.fromEntries(DATA.weeks.map(w => [w.start, w]));
+const G = DATA.guardrails;
+const targets = curIdx < 0 ? [] : P.slice(curIdx).filter(p => p.committed);
+const now = targets[0];
+const logged = actual[now?.start];
+const recent = DATA.diary.filter(w => w.start <= now?.start).slice(-4);
+const zoneWeeks = DATA.zones.phases.flatMap(p => p.weeks);
+const coros = (start: string) => DATA.zones.coros_start && start >= DATA.zones.coros_start;
+
+function runContext(w: DiaryWeek) {
+  const z = zoneWeeks.find(x => x.start === w.start)?.run;
+  const days = w.days.map(d => d.acts.reduce((s, a) => s + (a.group === 'run' ? a.mins : 0), 0));
+  const pair = days.findIndex((m, i) => m >= 90 && days[i + 1] >= 90);
+  if (!w.run_h) return 'No running logged';
+  return [
+    pair >= 0 ? `Double ${hm(days[pair] / 60)} + ${hm(days[pair + 1] / 60)}` : `Longest ${hm(w.longest / 60)}`,
+    z && z.stream + z.measured + z.modelled
+      ? `${coros(w.start) ? 'COROS' : 'Strava'} Z3 ${z.minutes[2]}′ · Z4 ${z.minutes[3]}′`
+      : 'No HR data',
+    ...w.flags.map(f => (f.code === '--' ? 'Dec–Apr' : `${f.code} flag`)),
+  ].join(' · ');
+}
+
+function WeekNumbers({
+  km,
+  run_h,
+  vert,
+  density,
+}: {
+  km: number;
+  run_h: number;
+  vert: number | null;
+  density?: number;
+}) {
+  return (
+    <>
+      <b>{km}</b>
+      <span>{run_h}</span>
+      <span>{vert === null ? '—' : n(vert)}</span>
+      <span>{vert === null || !run_h ? '—' : (density ?? Math.round(vert / run_h))}</span>
+    </>
+  );
+}
+
+export function WeekPlanner() {
+  const [selected, select] = useState(targets[1] ?? now);
+  const [more, setMore] = useState(false);
+  const wide = useWide();
+  if (!selected)
+    return (
+      <div id="plan">
+        <a className="plan-link" href="#macrocycle">
+          View the full plan →
+        </a>
+      </div>
+    );
+  const gap = (v: number, unit: string) => `${n(Math.abs(v))} ${unit}${v < 0 ? ' over' : ''}`;
+  const progress = now.km ? Math.round((logged.km / now.km) * 100) : null;
+  return (
+    <section id="plan" className="planner" aria-labelledby="planner-h">
+      <div className="card overview">
+        <header className="distance">
+          <svg viewBox="0 0 320 160" aria-hidden="true">
+            {Array.from({ length: 26 }, (_, i) => (
+              <path
+                key={i}
+                transform={`translate(274 48) scale(${0.18 + i * 0.105}) rotate(${i * 1.1})`}
+                d="M-87 -33C-72 -66 -37 -45 -23 -57S22 -99 45 -69S61 -13 84 3S89 44 51 49S29 81 -1 79S-24 47 -52 42S-64 22 -79 13S-94 -14 -87 -33Z"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+          </svg>
+          <div className="ch">
+            <h2 id="planner-h">Week by week</h2>
+            <span className="push">{day(DATA.today, true)}</span>
+          </div>
+          <div className="distance-stat">
+            <strong>{logged.km}</strong> / {now.km} km <span className="push">W{now.index} · so far</span>
+          </div>
+          {progress !== null && (
+            <div className="distance-track">
+              <i style={{ width: `${Math.min(progress, 100)}%` }} />
+            </div>
+          )}
+          <p>
+            Gap to target · {gap(now.km - logged.km, 'km')} · {gap(now.run_h - logged.run_h, 'h')}
+            {now.vert !== null && ` · ${gap(now.vert - logged.vert, 'm')}`}
+          </p>
+        </header>
+        {DATA.cache.stale > 0 && <p className="caption">Last activity: {day(DATA.cache.last, true)}</p>}
+        <div className="compare heading">
+          <span>Running</span>
+          <span>km</span>
+          <span>Hours</span>
+          <span>Climb m</span>
+          <span>m/h</span>
+        </div>
+        {recent.map(w => (
+          <div key={w.start} className={`compare logged${w.current ? ' now-row' : ''}`}>
+            <strong>
+              {planWeek(w.start) ?? 'Lead-in'} · {day(w.start)}
+            </strong>
+            <WeekNumbers km={w.run_km} run_h={w.run_h} vert={w.run_vert} density={w.density} />
+            <small>
+              <b>{w.current ? 'So far' : 'Actual'}</b> {runContext(w)}
+            </small>
+          </div>
+        ))}
+        <p className="eyebrow pick">Pick a target to try a change</p>
+        {targets.slice(0, more ? targets.length : 4).map(p => (
+          <button
+            type="button"
+            key={p.start}
+            className="compare target"
+            aria-pressed={selected === p}
+            aria-controls="scenario"
+            onClick={() => {
+              select(p);
+              if (!wide) {
+                const panel = document.getElementById('scenario');
+                panel?.focus({ preventScroll: true });
+                panel?.scrollIntoView();
+              }
+            }}
+          >
+            <strong>
+              W{p.index} · {day(p.start)}
+            </strong>
+            <WeekNumbers {...p} />
+            <small>
+              <b>Target</b> {p.race ?? p.weekend} <span aria-hidden="true">↗</span>
+            </small>
+          </button>
+        ))}
+        {targets.length > 4 && (
+          <button type="button" className="more-weeks" aria-expanded={more} onClick={() => setMore(!more)}>
+            {more ? 'Show fewer targets −' : `All ${targets.length} weekly targets +`}
+          </button>
+        )}
+        <p className="caption">
+          Target hours are estimates. Z3 and Z4 minutes use each week’s bands and aren’t directly comparable across
+          systems.
+        </p>
+      </div>
+      <div className="card" id="scenario" tabIndex={-1}>
+        <Scenario key={selected.start} week={selected} />
+      </div>
+    </section>
+  );
+}
+
+type Check = [string, Status, string];
+
+// Like Week.flags in tl/periods.py, short weeks are exempt even when the raw ratio is high.
+function loadCheck(code: string, h: number, base: number | undefined, limit: number): Check {
+  if (base === undefined) return [code, 'open', 'No prior weeks'];
+  if (!base) {
+    if (code === 'R1') return [code, 'open', 'No running last week · ratio undefined'];
+    return [code, h > 3 ? 'flag' : 'ok', 'No prior running · flags above 3 h'];
+  }
+  const cap = Math.max(3, base * limit);
+  const over = h > cap;
+  const minutes = Math.round((h - cap) * 60);
+  const margin = over ? `${minutes || '<1'} min over · ` : '';
+  // A rounded-up minute would put someone following the displayed limit over it.
+  const rule = h <= 3 ? 'exempt at ≤3 h' : `${margin}limit ${hm(Math.floor(cap * 60) / 60)}`;
+  return [code, over ? 'flag' : 'ok', `${(h / base).toFixed(2)}× vs ${limit}× · ${rule}`];
+}
+
+const completed = DATA.weeks.filter(w => w.start < now?.start).slice(-4);
+
+function loadChecks(h: number, hours: number[]) {
+  const mean = hours.length ? hours.reduce((a, b) => a + b, 0) / hours.length : undefined;
+  const checks = [loadCheck('R1', h, hours.at(-1), G.wow), loadCheck('R2', h, mean, G.acwr)];
+  return { mean, checks };
+}
+
+function climbCheck(h: number, climb: number | null): Check {
+  const floor = G.vert_floor * h;
+  const big = h > G.big_week_h;
+  const rule = big ? `minimum ${n(floor)} m` : `${G.vert_floor} m/h required only over ${G.big_week_h} h`;
+  if (climb === null) return ['R3', 'open', `Unknown climb · ${rule}`];
+  const short = climb < floor;
+  const deficit = short && big ? ` · ${n(floor - climb)} m short` : '';
+  return ['R3', short ? (big ? 'flag' : 'watch') : 'ok', `${Math.floor(climb / h)} m/h · ${rule}${deficit}`];
+}
+
+// Only the explicit h:mm+h:mm template gives two durations. An open weekend has no implied load.
+function doubleFinish() {
+  const pair = now.weekend.match(/^[AC] · (\d+):(\d\d)\+(\d+):(\d\d)$/);
+  if (!pair) return null;
+  const [, h1, m1, h2, m2] = pair.map(Number);
+  return +(logged.run_h + h1 + h2 + (m1 + m2) / 60).toFixed(2);
+}
+
+const formats = ['Flat steady', 'Flat reps', 'Uphill reps'] as const;
+type Format = (typeof formats)[number] | 'open';
+const sessionCheck: Record<Format, Check> = {
+  open: ['R4', 'open', 'Zone alone can’t tell if a session is flat intervals or reps.'],
+  'Flat steady': [
+    'R4',
+    'watch',
+    'Continuous work falls outside the I/R ban. Flat intensity still loads the calves and shins.',
+  ],
+  'Flat reps': ['R4', 'flag', 'Flat intervals or reps are banned, even with enough weekly climb.'],
+  'Uphill reps': ['R4', 'ok', 'Uphill reps fall outside the ban if the session averages ≥20 m/km.'],
+};
+
+function Scenario({ week }: { week: PlanWeek }) {
+  const isNow = week === now;
+  const usesFinish = !isNow && week.index - now.index <= 4;
+  const both = isNow || week === targets[1] ? doubleFinish() : null;
+  const initial = {
+    km: String(Math.max(week.km, isNow ? logged.km : 0)),
+    hours: String(Math.max(week.run_h, isNow ? logged.run_h : 0)),
+    climb: week.vert === null ? '' : String(Math.max(week.vert, isNow ? logged.vert : 0)),
+    finish: String(Math.max(now.run_h, logged.run_h)),
+    format: 'open' as Format,
+    zone: '',
+  };
+  const [draft, set] = useState(initial);
+  const km = Number(draft.km),
+    h = Number(draft.hours),
+    finish = Number(draft.finish);
+  const climb = draft.climb === '' ? null : Number(draft.climb);
+  const bands = coros(week.start) ? DATA.zones.bands : (DATA.zones.strava_bands ?? DATA.zones.bands);
+  const field = (key: 'km' | 'hours' | 'climb' | 'finish', label: string) => (
+    <label>
+      {label}
+      <input
+        type="number"
+        min="0"
+        step="any"
+        inputMode="decimal"
+        value={draft[key]}
+        placeholder="Unknown"
+        onChange={e => set({ ...draft, [key]: e.target.value })}
+      />
+    </label>
+  );
+  const invalid =
+    !draft.km ||
+    !draft.hours ||
+    km < 0 ||
+    h <= 0 ||
+    (climb !== null && climb < 0) ||
+    (usesFinish && (!draft.finish || finish < 0));
+  const below =
+    (usesFinish && finish < logged.run_h) ||
+    (isNow && (h < logged.run_h || km < logged.km || (climb !== null && climb < logged.vert)));
+  // Never use a partly logged week as a completed baseline, even on a Sunday morning.
+  const prior = [...completed, ...targets.filter(p => p.start < week.start)].slice(-4);
+  const hours = prior.map(w => (w === now ? finish : w.run_h));
+  const { mean, checks: load } = loadChecks(h, hours);
+  const finishFlags = usesFinish
+    ? loadChecks(
+        finish,
+        completed.map(w => w.run_h),
+      ).checks.filter(([, status]) => status === 'flag')
+    : [];
+  const month = +week.start.slice(5, 7);
+  const checks: Check[] = [
+    ...load,
+    climbCheck(h, climb),
+    sessionCheck[draft.format],
+    ['R6', km > G.km ? 'flag' : 'ok', `${km} of ${G.km} km${km > G.km ? ` · ${n(km - G.km)} km over` : ''}`],
+  ];
+  return (
+    <>
+      <div className="ch">
+        <h2>What if · W{week.index}</h2>
+        <button className="more-weeks push" type="button" onClick={() => set(initial)}>
+          Reset
+        </button>
+      </div>
+      <p className="meta">
+        {span(week.start, addDays(week.start, 6), true)} · {week.phase} {phaseShort(week.phase_name)}
+      </p>
+      <p className="reference">
+        <b>Target</b> {week.km} km · {week.run_h} h · {week.vert === null ? 'no climb target' : `${n(week.vert)} m`} ·{' '}
+        {week.race ?? week.weekend}
+      </p>
+      <p className="intro">Full-week totals · no changes to the plan</p>
+      {isNow && (
+        <p className="caption">
+          So far: {logged.km} km · {logged.run_h} h · {n(logged.vert)} m
+        </p>
+      )}
+      <div className="volumes">
+        {field('km', 'Run km')}
+        {field('hours', 'Run hours')}
+        {field('climb', 'Climb m')}
+      </div>
+      <fieldset className="effort" aria-label="Effort">
+        {bands.slice(2, 4).map(b => (
+          <button
+            key={b.code}
+            type="button"
+            aria-pressed={draft.zone === b.code}
+            onClick={() => set({ ...draft, zone: draft.zone === b.code ? '' : b.code })}
+          >
+            <b>{b.code}</b> {b.lo + 1}–{b.hi} bpm
+          </button>
+        ))}
+      </fieldset>
+      <fieldset className="effort" aria-label="Session format">
+        {formats.map(format => (
+          <button
+            key={format}
+            type="button"
+            aria-pressed={draft.format === format}
+            onClick={() => set({ ...draft, format: draft.format === format ? 'open' : format })}
+          >
+            {format}
+          </button>
+        ))}
+      </fieldset>
+      {usesFinish && (
+        <div className="assumption">
+          {field('finish', `W${now.index} finish h`)}
+          <p>
+            Assumed full week · {logged.run_h} h so far
+            <br />
+            Target {now.run_h} h · {now.weekend}
+          </p>
+        </div>
+      )}
+      {both !== null && (
+        <button
+          className="double"
+          type="button"
+          onClick={() => set({ ...draft, [isNow ? 'hours' : 'finish']: String(both) })}
+        >
+          If both longs are still ahead:{' '}
+          <b>
+            try W{now.index} at {both} h
+          </b>
+        </button>
+      )}
+      <div className="projection" aria-live="polite">
+        {!invalid &&
+          !below &&
+          finishFlags.map(([code, , text]) => (
+            <p className="finish-flag" key={code}>
+              W{now.index} at {finish} h would flag {code}: {text}
+            </p>
+          ))}
+        <p className="eyebrow">W{week.index} · Projected guardrails</p>
+        {invalid || below ? (
+          <p className="problem">
+            {invalid
+              ? 'Enter positive run hours and non-negative totals. Leave unknown climb blank.'
+              : 'Full-week totals can’t be lower than the running already logged.'}
+          </p>
+        ) : (
+          <>
+            <ul>
+              {checks.map(([code, status, text]) => (
+                <li key={code} className={status}>
+                  <i className={`mark sm ${status}`} role="img" aria-label={status}>
+                    {MARK[status]}
+                  </i>
+                  <b>{code}</b>
+                  <span>
+                    {status === 'watch' && 'Watch · '}
+                    {text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {mean !== undefined && (
+              <p className="caption">
+                R1 uses the last week. R2 uses the prior {hours.length}-week mean ({n(mean)} h):{' '}
+                {prior
+                  .map(
+                    (w, i) =>
+                      `${planWeek(w.start) ?? day(w.start)} ${hours[i]} h ${w === now ? 'assumed' : 'committed' in w ? 'target' : 'actual'}`,
+                  )
+                  .join(' · ')}
+                . Ratios use rounded hours.
+              </p>
+            )}
+            {h > G.big_week_h && (month === 12 || month <= 4) && (
+              <p className="problem">Big week in the Dec–Apr injury window.</p>
+            )}
+            <p className="recovery">
+              {draft.zone || 'Intensity'} can add load at the same {km} km. After a double long, check recovery and calf
+              symptoms separately. Weekly ratios can’t measure readiness.
+            </p>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
 
 function detail(i: number) {
   const p = P[i],
@@ -104,7 +514,7 @@ export function PlanChart() {
   const hz = DATA.horizon;
 
   return (
-    <section className="card plan" id="plan" aria-labelledby="plan-h">
+    <section className="card plan" id="macrocycle" aria-labelledby="plan-h">
       <div className="ch">
         <h2 id="plan-h">The {P.length}-week plan</h2>
         <p className="intro">
@@ -255,7 +665,7 @@ export function PlanChart() {
                 fontWeight={i === curIdx ? 700 : 400}
                 fill={`var(${i === curIdx ? '--ink' : '--muted'})`}
               >
-                {every || i % 2 === 0 || i === curIdx ? p.index : ''}
+                {every || i === curIdx || (i % 2 === 0 && Math.abs(i - curIdx) > 1) ? p.index : ''}
               </text>
               {/* biome-ignore lint/a11y/useSemanticElements: SVG has no <button>; focus selects the week. */}
               <rect

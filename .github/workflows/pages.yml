@@ -1,7 +1,7 @@
 name: Pages
 
-# The CSVs are never pushed, so CI cannot run tl; it builds the React app from
-# the committed web/src/payload.json, and pushing web/ is what publishes it.
+# When private refresh owns publication, a UI push must not replace newer
+# diary data with the committed snapshot. Manual snapshot deploys stay available.
 on:
   push:
     branches: [master]
@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.TRAINING_REFRESH_ENABLED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

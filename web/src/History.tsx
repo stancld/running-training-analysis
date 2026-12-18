@@ -3,6 +3,7 @@ import { DATA, type Period } from './data';
 import {
   MARK,
   MON,
+  PARTIAL,
   hm,
   isoWeek,
   month,
@@ -546,10 +547,15 @@ export function Ledger() {
                           R3 <span className="sr">watch</span>
                         </span>
                       )}
-                      {!w.flags.length && !watch && (
-                        <span className="chip ok">
-                          <i aria-hidden="true">{MARK.ok}</i>ok
-                        </span>
+                      {PARTIAL.has(w.start) ? (
+                        <span className="chip open">In progress</span>
+                      ) : (
+                        !w.flags.length &&
+                        !watch && (
+                          <span className="chip ok">
+                            <i aria-hidden="true">{MARK.ok}</i>ok
+                          </span>
+                        )
                       )}
                     </td>
                     <td className="n">{w.run_h.toFixed(1)}</td>

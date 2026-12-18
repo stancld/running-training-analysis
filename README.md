@@ -11,14 +11,15 @@ link, `noindex`).
 
 ## The diary
 
-A React app under `web/`, built from the JSON payload `tl` writes. Everything on
-it is derived from the cache except Dan's own session notes.
+A React app under `web/`, built from the JSON payload `tl` writes. The cache
+supplies actuals, `tl/plan.py` supplies targets and the browser checks hypothetical weeks.
 
 | section | what it shows |
 |---|---|
 | This week | running hours against the plan, km, climb, climb density, the weekend's planned long run, a link to the phase's quality sessions and next week's plan targets |
-| Training guardrails | the five guardrails for the current week, each with its last six weeks, as ok, watch (R3 under the floor on a week the rule does not cover) or flag |
+| Training guardrails | the five guardrails and six weeks of history. Partial weeks remain unscored. |
 | Fitness & form | fitness (CTL), fatigue (ATL) and form (yesterday's CTL − ATL, as in the TrainingPeaks PMC) over the last 12 weeks |
+| Week by week | recent runs, current progress, upcoming weekly targets and a what-if check of running hours, distance, climb and session format |
 | The 29-week plan | planned against actual running hours for every week, its phases and race weeks; beyond 8 weeks, bands instead of numbers. The selected week also lists its phase's suggested quality sessions (`plan.QUALITY`, uphill-first sessions drawn from Kilian Jornet's posts and Uphill Athlete and adapted to Dan's record; each note says whose claim it is), with the reasoning and sources folded away |
 | Heart-rate zones by phase | time per HR zone for each phase, opening into weekly columns; Running or Total (runs plus rides, with ride power zones) |
 | Weekly diary | one entry per week since the plan started: sessions, notes, plan comparison and verdicts |
@@ -36,7 +37,8 @@ data. Set up once with `uv sync`.
 
 ## Working on the page
 
-GitHub Pages cannot run `tl`, so it builds the app from the committed payload.
+Local builds use the committed snapshot unless you regenerate it. With private
+refresh enabled, the next refresh publishes UI changes with fresh data.
 
     cd web && bun install && bun run dev    # live preview; reloads when tl site rewrites the payload
     cd web && bun run build                 # type-check and build web/dist, as Pages does
@@ -54,6 +56,18 @@ On a phone each tab has its own URL hash (`#today`, `#plan`, `#diary`,
 `#history`); every section also has an anchor (`#rails`, `#quality`, `#ledger`, …)
 that the laptop's jump bar uses.
 
+On **Plan**, select a written target and try full-week totals. R1 and R2 use
+rounded hours from completed weeks, an editable finish estimate for the current
+week and targets for intervening weeks. The double-long shortcut adds both
+durations to logged time only when selected. R4 checks the proposed format;
+Z3 or Z4 alone cannot establish a flat interval session. Changing weeks or
+reloading discards the projection. It never edits the diary or the plan.
+
+**Refresh via GitHub** opens the private data refresh workflow in a new tab.
+Sign in with write access, choose **Run workflow** on `master` and leave all
+correction fields blank. Reload the diary after deployment. GitHub handles
+authorization; the public page has no dispatch credentials.
+
 ## Workflow after a session
 
 1. Append to `data/activities.csv`, `labels.csv`, `re.csv`, `hr.csv` — never
@@ -67,8 +81,8 @@ that the laptop's jump bar uses.
    from their Strava streams (needs
    `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` and a refresh token with
    `activity:read_all`). Runs without a row fall back to their average HR.
-4. `uv run tl site` to rebuild the payload, then commit and push
-   `web/src/payload.json`; the Pages workflow publishes it.
+4. Without private refresh, `uv run tl site` rebuilds the payload. Commit and push
+   `web/src/payload.json` for the Pages workflow to publish it.
 5. Once a week, review the close week with an agent in `LOG.md`: Dan plans the next
    one, the agent checks it against the guardrails, and his volume changes go into
    `tl/plan.py`.
@@ -194,8 +208,9 @@ Refresh and existing manual Pages deployments share one non-cancelling lock.
 GitHub may replace an older *pending* run with a newer pending run; it never runs
 two holders concurrently. A refresh refuses to publish if master advanced while
 it ran. It builds/deploys the generated page directly, **without committing the
-payload** or requiring a bot signing key. The usual manual payload-push workflow
-remains available; a later refresh will regenerate from the private checkpoint.
+payload** or requiring a bot signing key. With refresh enabled, Pages skips
+snapshot deployments on push. **Run workflow** on Pages still publishes the
+committed snapshot; a later refresh regenerates from the private checkpoint.
 Only `web/dist` is published. Committed payload freshness is independent of the
 daily deployed page.
 
