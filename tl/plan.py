@@ -123,12 +123,17 @@ OWN_TARGETS: dict[dt.date, tuple[float, float | None]] = {
     dt.date(2026, 11, 23): (75.0, 2302.0),
     dt.date(2026, 11, 30): (75.0, 3227.27),
     dt.date(2026, 12, 7): (80.0, 3442.42),
-    dt.date(2026, 12, 14): (80.0, 3657.58),
-    dt.date(2026, 12, 21): (80.0, 3227.27),
-    dt.date(2026, 12, 28): (75.0, 3657.58),
-    dt.date(2027, 1, 4): (85.0, 3872.73),
-    dt.date(2027, 1, 11): (85.0, 3872.73),
-    dt.date(2027, 1, 18): (85.0, 3442.42),
+    dt.date(2026, 12, 14): (80.0, 2250.0),
+    dt.date(2026, 12, 21): (80.0, 2250.0),
+    dt.date(2026, 12, 28): (75.0, 2100.0),
+    dt.date(2027, 1, 4): (85.0, 2400.0),
+    dt.date(2027, 1, 11): (85.0, 2400.0),
+    dt.date(2027, 1, 18): (85.0, 2400.0),
+    # Cap the longer build weeks without raising the two 8 h weeks above 2,400 m.
+    dt.date(2027, 1, 25): (88.92, 2500.0),
+    dt.date(2027, 2, 1): (94.15, 2500.0),
+    dt.date(2027, 2, 15): (94.15, 2500.0),
+    dt.date(2027, 2, 22): (99.38, 2500.0),
 }
 
 # name, weeks, published km total, published vert total
@@ -139,8 +144,8 @@ PHASES = [
     # W9-12 have fixed km; W12 is reduced to 6.5 h (LOG.md).
     # Remove each reduction rather than redistribute it into the other weeks.
     ("P2", "Recovery & gym on-ramp", 5, 295, 2302),
-    ("P3", "Base", 8, 645, 28400),
-    ("P4", "Specific build", 6, 544, 23900),
+    ("P3", "Base", 8, 645, 20469.69),
+    ("P4", "Specific build", 6, 544, 14800),
     ("P5", "Taper", 2, 97, 2550),
 ]
 

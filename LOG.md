@@ -43,6 +43,30 @@ flags, and how Dan felt about it.
 **Open:** what Dan hasn't decided yet.
 ```
 
+## Week of 2026-12-14 · plan wk 16 (P3)
+
+**Close week (7 Dec):** 6.87 h / 80.1 km / 1,440 m against 7.5 h / 80 km /
+3,442 m. Longest run 125 min. No flags; 210 m/h was below the floor but
+R3 applies only above 8 h. No report on how the legs felt.
+
+**Dan's plan, 18 Dec:** he expects 2,000–2,500 m of running ascent in
+most weeks. Use 300 m/h up to 8 h, then cap the target at 2,500 m. These
+are planning estimates, not metres to make up. Keep hours, displayed km,
+weekend formats, past weeks and the taper unchanged.
+
+**Plan changes:** W16–17: 3,658 / 3,227 → 2,250 m each. W18: 3,658 →
+2,100 m. W19–21: 3,873 / 3,873 / 3,442 → 2,400 m each. W22–27:
+3,677–4,366 → 2,400 m at 8 h and 2,500 m above 8 h. P3 drops from
+28,400 to 20,470 m rounded and P4 from 23,900 to 14,800 m.
+
+**Checks:** using W12–15 actual hours and W16–27 estimates, R1 peaks at
+1.14 (cap 1.25) and R2 at 1.12 (cap 1.44). R6 stays below 100 km and
+this change adds no flat I/R. December through March is in the injury-risk window.
+
+**Open:** R3 still requires 300 m/h above 8 h. At 2,500 m, W22 (8.5 h)
+falls short by 50 m, W23 and W25 (9 h) by 200 m each, and W26 (9.5 h)
+by 350 m. Revisit running hours before those weeks: 2,500 m covers 8 h 20 min.
+
 ## Week of 2026-12-07 · plan wk 15 (P3)
 
 **6 Dec progression amendment:** Dan prefers holding mileage steady for several
