@@ -10,7 +10,7 @@ macrocycle and renders the diary page in `web/`. Read `README.md` before changin
 |---|---|
 | Rebuild the diary page | `uv run tl site` (writes `web/src/payload.json`) |
 | Preview / build the page | `cd web && bun run dev` / `bun run build` (Vite + React + TypeScript) |
-| Publish the diary page | commit and push `web/src/payload.json`; `.github/workflows/pages.yml` builds and deploys it |
+| Publish the diary page | With private refresh enabled, pushes skip snapshot deployment. The next successful refresh builds and publishes `master` with fresh data. Manual Pages runs publish the committed snapshot. See `README.md` before dispatching either workflow. |
 | Lint, format and hygiene | `uv run pre-commit run --all-files` |
 | Type-check | `uv run ty check` (also a pre-commit hook) |
 | Lint / type-check the page | `cd web && bun run lint` / `bun run format` / `bun run typecheck` (Biome lint+format, tsc) |
@@ -56,8 +56,7 @@ Code must pass ty; declare attributes the checker cannot infer instead of silenc
 
 **Never**
 - Re-pull full history from Strava/COROS; fetch only the missing days.
-- Publish the diary anywhere but GitHub Pages. Pushing `web/` to `master`
-  deploys it to https://stancld.github.io/running-training-analysis/; Dan has approved that.
+- Publish the diary anywhere but the approved GitHub Pages site at https://stancld.github.io/running-training-analysis/.
 
 ## Code style
 
